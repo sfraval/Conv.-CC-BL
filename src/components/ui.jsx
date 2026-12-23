@@ -8,12 +8,12 @@ export const SAND = "#FAF7F2";
 export const INK = "#0F1B33";
 
 export const fmt = (n) => {
-  if (n === null || n === undefined || Number.isNaN(n)) return "—";
+  if (n === null || n === undefined || Number.isNaN(n)) return "-";
   return new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
 };
 export const fmtEur = (n) => fmt(n) + " €";
 export const fmt0 = (n) => {
-  if (n === null || n === undefined || Number.isNaN(n)) return "—";
+  if (n === null || n === undefined || Number.isNaN(n)) return "-";
   return new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 }).format(n);
 };
 export const num = (v) => {
@@ -144,7 +144,7 @@ export const Btn = ({ onClick, children, variant = "primary", icon: Icon, size =
 };
 
 // ═══════════════════════════════════════════════════════════════════════════
-// Modale d'export Word — choix du template
+// Modale d'export Word - choix du template
 // ═══════════════════════════════════════════════════════════════════════════
 
 export function ExportModal({ open, onClose, onExport, defaultTemplate = "module", currentMissionRef = "" }) {
@@ -178,7 +178,7 @@ export function ExportModal({ open, onClose, onExport, defaultTemplate = "module
         onClick={(e) => e.stopPropagation()}
       >
         <h3 className="text-base font-bold mb-4 uppercase tracking-wider" style={{ color: NAVY }}>
-          Export Word — paramètres
+          Export Word - paramètres
         </h3>
 
         <Field label="Numéro de mission / référence dossier" hint="Affiché en en-tête du rapport. Optionnel.">
