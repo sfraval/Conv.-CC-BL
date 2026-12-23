@@ -5,15 +5,15 @@ import { saveDossier, loadByType, deleteDossier } from "../lib/storage.js";
 import { docxBoulogne, downloadDocx } from "../lib/docx.js";
 
 const M_BOULOGNE = [
-  { coeff: 1, label: "Forces 0-2 — calme à mer belle" },
-  { coeff: 1, label: "Force 3 — petite brise" },
-  { coeff: 1, label: "Force 4 — jolie brise" },
-  { coeff: 1.3, label: "Force 5 — bonne brise, mer agitée" },
-  { coeff: 1.3, label: "Force 6 — vent frais, mer forte" },
-  { coeff: 1.75, label: "Force 7 — grand frais" },
-  { coeff: 1.75, label: "Force 8 — coup de vent" },
-  { coeff: 2.2, label: "Force 9 — fort coup de vent" },
-  { coeff: 3, label: "Force 10 et + — tempête" },
+  { coeff: 1, label: "Forces 0-2 - calme à mer belle" },
+  { coeff: 1, label: "Force 3 - petite brise" },
+  { coeff: 1, label: "Force 4 - jolie brise" },
+  { coeff: 1.3, label: "Force 5 - bonne brise, mer agitée" },
+  { coeff: 1.3, label: "Force 6 - vent frais, mer forte" },
+  { coeff: 1.75, label: "Force 7 - grand frais" },
+  { coeff: 1.75, label: "Force 8 - coup de vent" },
+  { coeff: 2.2, label: "Force 9 - fort coup de vent" },
+  { coeff: 3, label: "Force 10 et + - tempête" },
   { coeff: 1.3, label: "Brume épaisse par temps calme" },
 ];
 
@@ -24,7 +24,7 @@ const DEFAULT_DATA = {
   drReel: "8", m: "1.3", avaries: "6000", immo: "3000",
 };
 
-export default function Boulogne({ kb }) {
+export default function Boulogne({ kb, sourceK, onRappelK }) {
   const [d, setD] = useState(DEFAULT_DATA);
   const [currentId, setCurrentId] = useState(null);
   const [showDossiers, setShowDossiers] = useState(false);
@@ -57,7 +57,7 @@ export default function Boulogne({ kb }) {
   }, [d, kb]);
 
   const onSave = () => {
-    const saved = saveDossier({ id: currentId, type: "boulogne", title: d.title || "Sans titre", data: { ...d, kb } });
+    const saved = saveDossier({ id: currentId, type: "boulogne", title: d.title || "Sans titre", data: { ...d, kb, sourceK } });
     setCurrentId(saved.id);
     alert(`Dossier sauvegardé : ${saved.id}`);
   };
@@ -65,6 +65,7 @@ export default function Boulogne({ kb }) {
   const onLoad = (dossier) => {
     setD({ ...DEFAULT_DATA, ...dossier.data });
     setCurrentId(dossier.id);
+    if (dossier.data.kb) onRappelK("kb", Number(dossier.data.kb), dossier.data.sourceK);
     setShowDossiers(false);
   };
 
@@ -80,7 +81,7 @@ export default function Boulogne({ kb }) {
 
   const onExport = async ({ template, missionRef, includeConclusions }) => {
     setD({ ...d, missionRef });
-    const doc = docxBoulogne({ ...d, kb }, calc, { template, missionRef, includeConclusions });
+    const doc = docxBoulogne({ ...d, kb, sourceK }, calc, { template, missionRef, includeConclusions });
     await downloadDocx(doc, `LA_HUNE_Boulogne_${(d.title || "dossier").replace(/[^a-z0-9]/gi, "_")}.docx`);
     setExportOpen(false);
   };
@@ -144,29 +145,29 @@ export default function Boulogne({ kb }) {
           <Warn>W = {d.W} CV ≤ 700 → <strong>hors champ Boulogne</strong>. Convention applicable : Concarneau.</Warn>
         )}
         {num(d.W) > 700 && num(d.W) < 900 && (
-          <InfoBox>Zone grise 700–899 CV : on retient toujours la convention souscrite par l'assistant.</InfoBox>
+          <InfoBox>Zone grise 700-899 CV : on retient toujours la convention souscrite par l'assistant.</InfoBox>
         )}
       </Section>
 
-      <Section title="Poste X — Compensation perte de pêche">
-        <Field label="V — Produit brut des ventes de référence" suffix="€" hint="Trois marées encadrant l'événement, ou 60 j centrés. À défaut, 20 j sur navires similaires.">
+      <Section title="Poste X - Compensation perte de pêche">
+        <Field label="V - Produit brut des ventes de référence" suffix="€" hint="Trois marées encadrant l'événement, ou 60 j centrés. À défaut, 20 j sur navires similaires.">
           <NumInput value={d.V} onChange={set("V")} suffix />
         </Field>
-        <Field label="H — Heures sur lieux de pêche" suffix="h">
+        <Field label="H - Heures sur lieux de pêche" suffix="h">
           <NumInput value={d.H} onChange={set("H")} suffix />
         </Field>
-        <Field label="A — Heures d'interruption" suffix="h" hint="Du moment où l'assistant quitte sa pêche jusqu'au retour sur lieux de pêche ou au port de vente.">
+        <Field label="A - Heures d'interruption" suffix="h" hint="Du moment où l'assistant quitte sa pêche jusqu'au retour sur lieux de pêche ou au port de vente.">
           <NumInput value={d.A} onChange={set("A")} suffix />
         </Field>
-        <Field label="R — Trajet direct théorique" suffix="h" hint="0 si l'assistant retourne sur les lieux de pêche.">
+        <Field label="R - Trajet direct théorique" suffix="h" hint="0 si l'assistant retourne sur les lieux de pêche.">
           <NumInput value={d.R} onChange={set("R")} suffix />
         </Field>
-        <Field label="p — Rapport durée marée évènement / moyenne" hint="Plafonné à 1.">
+        <Field label="p - Rapport durée marée évènement / moyenne" hint="Plafonné à 1.">
           <NumInput value={d.p} onChange={set("p")} step="0.01" />
         </Field>
       </Section>
 
-      <Section title="Poste Y — Service rendu">
+      <Section title="Poste Y - Service rendu">
         <Field label="Durée réelle du remorquage" suffix="h" hint="Minimum fictif de 12 h appliqué automatiquement si inférieur.">
           <NumInput value={d.drReel} onChange={set("drReel")} suffix />
         </Field>
@@ -176,13 +177,13 @@ export default function Boulogne({ kb }) {
         <Field label="Coefficient météo m">
           <Select value={d.m} onChange={set("m")}>
             {M_BOULOGNE.map((opt) => (
-              <option key={opt.label} value={opt.coeff}>{opt.label} — m = {opt.coeff}</option>
+              <option key={opt.label} value={opt.coeff}>{opt.label} - m = {opt.coeff}</option>
             ))}
           </Select>
         </Field>
       </Section>
 
-      <Section title="Poste Z — Dommages de l'assistant">
+      <Section title="Poste Z - Dommages de l'assistant">
         <Field label="Avaries constatées contradictoirement" suffix="€">
           <NumInput value={d.avaries} onChange={set("avaries")} suffix />
         </Field>
@@ -199,7 +200,7 @@ export default function Boulogne({ kb }) {
         <StepRow label="X = Q × T" value={fmtEur(calc.X)} />
 
         <div className="text-xs uppercase tracking-wider font-bold mt-4 mb-2" style={{ color: NAVY }}>Poste Y</div>
-        <StepRow label="I (€/h)" formula={`Kb = ${kb}`} value={fmtEur(calc.I) + "/h"} />
+        <StepRow label="I (€/h)" formula={`Kb = ${kb} (${sourceK})`} value={fmtEur(calc.I) + "/h"} />
         <StepRow label="Y = I × dr × m" formula={`× ${calc.dr} × ${d.m}`} value={fmtEur(calc.Y)} />
 
         <div className="text-xs uppercase tracking-wider font-bold mt-4 mb-2" style={{ color: NAVY }}>Poste Z</div>

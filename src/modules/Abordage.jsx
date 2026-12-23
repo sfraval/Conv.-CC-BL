@@ -4,18 +4,18 @@ import { Field, NumInput, TextInput, Section, StepRow, InfoBox, Btn, ExportModal
 import { saveDossier, loadByType, deleteDossier } from "../lib/storage.js";
 import { docxAbordage, downloadDocx } from "../lib/docx.js";
 
-// Catalogue des règles RIPAM (COLREG 1972) — V3 dense et dissocié
+// Catalogue des règles RIPAM (COLREG 1972) - V3 dense et dissocié
 // Organisé en 5 sections : I (toute visibilité), II (en vue), III (visi réduite), C (feux et marques), D (signaux sonores), E (exemptions)
 const REGLES_RIPAM = [
-  // Section I — Conduite des navires dans toutes les conditions de visibilité
-  { code: "R5",  label: "Veille — Visuelle, auditive et par tous moyens disponibles", section: "I" },
+  // Section I - Conduite des navires dans toutes les conditions de visibilité
+  { code: "R5",  label: "Veille - Visuelle, auditive et par tous moyens disponibles", section: "I" },
   { code: "R6",  label: "Vitesse de sécurité", section: "I" },
-  { code: "R7",  label: "Risque d'abordage — Évaluation appropriée", section: "I" },
+  { code: "R7",  label: "Risque d'abordage - Évaluation appropriée", section: "I" },
   { code: "R8",  label: "Manœuvre pour éviter l'abordage", section: "I" },
   { code: "R9",  label: "Chenaux étroits", section: "I" },
   { code: "R10", label: "Dispositifs de séparation du trafic", section: "I" },
 
-  // Section II — Conduite des navires en vue les uns des autres
+  // Section II - Conduite des navires en vue les uns des autres
   { code: "R11", label: "Champ d'application section II", section: "II" },
   { code: "R12", label: "Navires à voile entre eux", section: "II" },
   { code: "R13", label: "Navire qui en rattrape un autre", section: "II" },
@@ -25,10 +25,10 @@ const REGLES_RIPAM = [
   { code: "R17", label: "Manœuvre du navire privilégié", section: "II" },
   { code: "R18", label: "Responsabilités réciproques entre navires", section: "II" },
 
-  // Section III — Conduite par visibilité réduite
+  // Section III - Conduite par visibilité réduite
   { code: "R19", label: "Conduite par visibilité réduite", section: "III" },
 
-  // Partie C — Feux et marques (R20 à R31)
+  // Partie C - Feux et marques (R20 à R31)
   { code: "R20", label: "Champ d'application des feux et marques", section: "C" },
   { code: "R21", label: "Définitions des feux", section: "C" },
   { code: "R22", label: "Visibilité des feux", section: "C" },
@@ -42,7 +42,7 @@ const REGLES_RIPAM = [
   { code: "R30", label: "Navires au mouillage et navires échoués", section: "C" },
   { code: "R31", label: "Hydravions", section: "C" },
 
-  // Partie D — Signaux sonores et lumineux (R32 à R37)
+  // Partie D - Signaux sonores et lumineux (R32 à R37)
   { code: "R32", label: "Définitions des signaux sonores", section: "D" },
   { code: "R33", label: "Matériel de signalisation sonore", section: "D" },
   { code: "R34", label: "Signaux de manœuvre et d'avertissement", section: "D" },
@@ -50,7 +50,7 @@ const REGLES_RIPAM = [
   { code: "R36", label: "Signaux destinés à appeler l'attention", section: "D" },
   { code: "R37", label: "Signaux de détresse", section: "D" },
 
-  // Partie E — Exemptions
+  // Partie E - Exemptions
   { code: "R38", label: "Exemptions", section: "E" },
 ];
 
@@ -60,7 +60,7 @@ const DEFAULT_DATA = {
   missionRef: "",
   navireA: "Navire A",
   navireB: "Navire B",
-  dateLieu: "—",
+  dateLieu: "-",
   matA: "0", exploitA: "0", autresA: "0",
   matB: "0", exploitB: "0", autresB: "0",
   regles: [
@@ -188,7 +188,7 @@ export default function Abordage() {
       <Section title="Préjudices déclarés">
         <div className="grid grid-cols-2 gap-3 mb-2">
           <div>
-            <div className="text-xs font-bold uppercase mb-2" style={{ color: NAVY }}>Navire A — {d.navireA}</div>
+            <div className="text-xs font-bold uppercase mb-2" style={{ color: NAVY }}>Navire A - {d.navireA}</div>
             <Field label="Dommages matériels" suffix="€"><NumInput value={d.matA} onChange={set("matA")} suffix /></Field>
             <Field label="Perte d'exploitation" suffix="€"><NumInput value={d.exploitA} onChange={set("exploitA")} suffix /></Field>
             <Field label="Autres préjudices" suffix="€"><NumInput value={d.autresA} onChange={set("autresA")} suffix /></Field>
@@ -197,7 +197,7 @@ export default function Abordage() {
             </div>
           </div>
           <div>
-            <div className="text-xs font-bold uppercase mb-2" style={{ color: NAVY }}>Navire B — {d.navireB}</div>
+            <div className="text-xs font-bold uppercase mb-2" style={{ color: NAVY }}>Navire B - {d.navireB}</div>
             <Field label="Dommages matériels" suffix="€"><NumInput value={d.matB} onChange={set("matB")} suffix /></Field>
             <Field label="Perte d'exploitation" suffix="€"><NumInput value={d.exploitB} onChange={set("exploitB")} suffix /></Field>
             <Field label="Autres préjudices" suffix="€"><NumInput value={d.autresB} onChange={set("autresB")} suffix /></Field>

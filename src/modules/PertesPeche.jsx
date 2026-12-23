@@ -9,7 +9,7 @@ const DEFAULT_DATA = {
   title: "Cas pédagogique perte de pêche",
   missionRef: "",
   navireSinistre: "Navire X",
-  periode: "21/09 — 17/02",
+  periode: "21/09 - 17/02",
   joursArret: "72",
   references: [
     { nom: "Navire A", marees: [{ ca: "1508489", j: "49" }, { ca: "769822", j: "46" }, { ca: "848498", j: "52" }] },
@@ -205,11 +205,11 @@ export default function PertesPeche() {
       </Section>
 
       {/* Étape 1 - Coefficient pondérateur */}
-      <Section title="Étape 1 — Coefficient pondérateur (3 navires de référence)">
+      <Section title="Étape 1 - Coefficient pondérateur (3 navires de référence)">
         <InfoBox>Choisir 3 navires équivalents en tonnage et en prises. Comparer leur CA journalier moyen à celui du navire sinistré.</InfoBox>
         {d.references.map((r, i) => (
           <div key={i} className="mb-3 pb-3 border-b" style={{ borderColor: "#EDE8DC" }}>
-            <Field label={`Référence ${String.fromCharCode(65 + i)} — nom du navire`}>
+            <Field label={`Référence ${String.fromCharCode(65 + i)} - nom du navire`}>
               <TextInput value={r.nom} onChange={(v) => updateRef(i, "nom", v)} />
             </Field>
             <div className="grid grid-cols-3 gap-2">
@@ -231,7 +231,7 @@ export default function PertesPeche() {
           CA journalier moyen de référence : <strong>{fmtEur(calc.caJournalierRefMoy)}/jour</strong>
         </div>
 
-        <div className="text-xs uppercase tracking-wider font-bold mt-4 mb-2" style={{ color: CORAL }}>Navire sinistré (X) — 3 marées de référence</div>
+        <div className="text-xs uppercase tracking-wider font-bold mt-4 mb-2" style={{ color: CORAL }}>Navire sinistré (X) - 3 marées de référence</div>
         <div className="grid grid-cols-3 gap-2">
           {d.sinistreMareesRef.map((m, j) => (
             <div key={j}>
@@ -250,7 +250,7 @@ export default function PertesPeche() {
       </Section>
 
       {/* Étape 2 - Historique 3 ans */}
-      <Section title="Étape 2 — CA brut perdu (historique 3 ans)">
+      <Section title="Étape 2 - CA brut perdu (historique 3 ans)">
         {d.historique.map((an, i) => (
           <div key={i} className="mb-3">
             <div className="text-xs font-bold mb-1" style={{ color: NAVY }}>Année {an.annee}</div>
@@ -273,7 +273,7 @@ export default function PertesPeche() {
       </Section>
 
       {/* Étape 3 - Charges */}
-      <Section title="Étape 3 — Charges fixes à déduire">
+      <Section title="Étape 3 - Charges fixes à déduire">
         {d.charges.map((c, i) => (
           <div key={i} className="flex gap-2 mb-2 items-end">
             <div className="flex-1">
@@ -299,7 +299,7 @@ export default function PertesPeche() {
       </Section>
 
       {/* Étape 4 - Résultat */}
-      <Section title="Étape 4 — Perte de pêche retenue" accent>
+      <Section title="Étape 4 - Perte de pêche retenue" accent>
         <StepRow label="CA brut perdu" value={fmtEur(calc.caBrutPerdu)} />
         <StepRow label="− Charges à déduire" value={"− " + fmtEur(calc.chargesDeduire)} />
         <StepRow label="Perte de pêche retenue" value={fmtEur(calc.perteRetenue)} highlight />
