@@ -44,7 +44,7 @@ Barème complet : indemnité de base A (déroutement, remorquage avec tranches 0
 ### 4. Abordage RIPAM / COLREG
 Partage de responsabilité par système de points sur les manquements aux règles du RIPAM. Catalogue intégré V3 avec **30 règles dissociées** (R5 à R38, sections I, II, III, C, D, E). Calcul automatique des soldes (qui doit combien à qui).
 
-## Cas pratiques de validation
+## Cas de référence du contrôle
 
 | Module | Hypothèses clés | Résultat attendu |
 |---|---|---|
@@ -63,7 +63,7 @@ Partage de responsabilité par système de points sur les manquements aux règle
 
 Chaque module génère un rapport `.docx` avec :
 - En-tête navy + ligne coral + signature `LA HUNE.` + N° de mission
-- Sections numérotées (style note d'expertise, pas universitaire)
+- Sections numérotées (style note d'expertise)
 - Tableaux propres encodés UTF-8 nativement
 - Encart navy/coral pour le résultat final
 - Bloc « Conclusions et observations » vide pour saisie de l'expert
@@ -77,7 +77,6 @@ Le rapport est ouvrable et modifiable dans Word, Pages, LibreOffice ou Google Do
 - Avenants Boulogne et Concarneau aux polices Corps de pêche
 - Code des transports, articles L5132-1 à L5132-9
 - RIPAM 1972 (Convention COLREG)
-- Cours DUEMTM, Module 9, séance du 12 mars 2026
 
 ## Stack technique
 
@@ -100,4 +99,4 @@ Le workflow `.github/workflows/deploy.yml` déploie automatiquement sur GitHub P
 
 ## Avertissement
 
-Outil interne d'aide à la décision. Toujours vérifier les calculs Conventions contre les conditions particulières de la police et la convention en vigueur. Pour le module Abordage, le partage de responsabilité par points est une méthode pédagogique : la décision finale appartient aux parties, à leurs assureurs ou à la juridiction compétente.
+Outil interne d'aide à la décision. Toujours vérifier les calculs Conventions contre les conditions particulières de la police et la convention en vigueur. Pour le module Abordage, le partage de responsabilité par points est une méthode indicative : la décision finale appartient aux parties, à leurs assureurs ou à la juridiction compétente.
