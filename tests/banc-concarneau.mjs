@@ -55,5 +55,14 @@ v("assisté de 500 CV : panne sans effet", r({ Wassiste: "500", pannesPropulsive
 // plafond 850 x 9,06 = 7 701
 v("dixième plafonné", r({ avaries: "100000" }).part_assure, 7701);
 v("900 CV : alerte", calc({ ...base, W: "900" }, 1).alertes.length, 1);
+// titre IV f) : 100 milles de déroutement, 60 pour rejoindre l'assisté : 60 x 0,91
+v("déroutement ramené aux milles pour rejoindre", calc({ ...zero, N1: "100", N1joindre: "60" }, 1).A1, 54.6);
+v("déroutement sous le plafond, inchangé", calc({ ...zero, N1: "50", N1joindre: "60" }, 1).A1, 45.5);
+v("milles pour rejoindre non saisis : inchangé", calc({ ...zero, N1: "100" }, 1).A1, 91);
+v("plafond : valeur des choses sauvées", calc({ ...base, valeurSauvee: "15000" }, 8.44).indemnite, 15000);
+v("plafond : part des assureurs", r({ avaries: "10000", valeurSauvee: "5000" }).part_assureur, 4500);
+v("perdition : bloqué", calc({ ...base, perdition: true }, 8.44).bloquants.length, 1);
+v("coefficient moyen non saisi : bloqué", calc({ ...base, a4: "moyen" }, 8.44).bloquants.length, 1);
+v("puissance absente : bloqué", calc({ ...base, W: "" }, 8.44).bloquants.length, 1);
 console.log(`\nRÉSULTAT : ${ok} conforme(s), ${ko} en échec`);
 if (ko) process.exit(1);
