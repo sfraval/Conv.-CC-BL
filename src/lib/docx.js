@@ -1,5 +1,5 @@
-// Génération Word (.docx) style LA HUNE — Cabinet d'expertise maritime indépendant
-// Utilise la lib `docx` (Microsoft) — encodage UTF-8 natif, parfait pour le français
+// Génération Word (.docx) style LA HUNE - Cabinet d'expertise maritime indépendant
+// Utilise la lib `docx` (Microsoft) - encodage UTF-8 natif, parfait pour le français
 
 import {
   Document, Packer, Paragraph, TextRun, HeadingLevel, AlignmentType,
@@ -23,7 +23,7 @@ const BORDER_CORAL = { style: BorderStyle.SINGLE, size: 12, color: CORAL };
 
 // ─── Helpers de formatage ───
 function fmt(n) {
-  if (n === null || n === undefined || Number.isNaN(n)) return "—";
+  if (n === null || n === undefined || Number.isNaN(n)) return "-";
   return new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
 }
 const fmtEur = (n) => fmt(n) + " €";
@@ -209,7 +209,7 @@ function buildHeader(missionRef, title) {
       }),
       new Paragraph({
         children: [
-          txt("Cabinet d'expertise maritime indépendant — Landéda, Finistère", { color: GRAY, size: 14 }),
+          txt("Cabinet d'expertise maritime indépendant - Landéda, Finistère", { color: GRAY, size: 14 }),
           new TextRun({ children: [new TextRun({ text: "\t" })], font: "Helvetica" }),
           txt(title, { color: NAVY, size: 16, bold: true }),
         ],
@@ -228,7 +228,7 @@ function buildFooter() {
     children: [
       new Paragraph({
         children: [
-          txt("LA HUNE — Cabinet d'expertise maritime indépendant · Landéda, Finistère", { color: GRAY, size: 14 }),
+          txt("LA HUNE - Cabinet d'expertise maritime indépendant · Landéda, Finistère", { color: GRAY, size: 14 }),
           new TextRun({ children: [new TextRun({ text: "\t" })], font: "Helvetica" }),
           txt("Page ", { color: GRAY, size: 14 }),
           new TextRun({ children: [PageNumber.CURRENT], font: "Helvetica", size: 14, color: GRAY }),
@@ -254,7 +254,7 @@ function buildDoc({ title, headerTitle, missionRef, content, includeConclusions 
   return new Document({
     creator: "LA HUNE",
     title: title,
-    description: "Rapport d'expertise — LA HUNE",
+    description: "Rapport d'expertise - LA HUNE",
     styles: {
       default: {
         document: {
@@ -294,7 +294,7 @@ export async function downloadDocx(doc, filename) {
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
-// MODULE BOULOGNE — RAPPORT WORD
+// MODULE BOULOGNE - RAPPORT WORD
 // ═══════════════════════════════════════════════════════════════════════════
 
 export function docxBoulogne(d, calc, options = {}) {
@@ -303,9 +303,9 @@ export function docxBoulogne(d, calc, options = {}) {
   const content = [
     // Référence
     h1("Référence du dossier"),
-    metaRow("Dossier", d.title || "—"),
+    metaRow("Dossier", d.title || "-"),
     metaRow("Convention", "Boulogne (puissance > 700 CV)"),
-    metaRow("Coefficient Kb", String(d.kb)),
+    metaRow("Coefficient Kb", `${String(d.kb).replace(".", ",")} (${d.sourceK || "année non précisée"})`),
     metaRow("Date du rapport", new Date().toLocaleDateString("fr-FR", { day: "2-digit", month: "long", year: "numeric" })),
     spacer(),
 
@@ -314,13 +314,13 @@ export function docxBoulogne(d, calc, options = {}) {
     table([
       ["Paramètre", "Valeur", "Source"],
       ["Puissance W de l'assistant", `${d.W} CV`, "Conditions particulières police Corps"],
-      ["V — Ventes de référence", fmtEur(d.V), "Bulletins de criée — 3 marées encadrantes"],
-      ["H — Heures sur lieux de pêche", `${d.H} h`, "Carnet de pêche / journal de bord"],
-      ["A — Heures d'interruption", `${d.A} h`, "Rapports de mer"],
-      ["R — Trajet direct théorique", `${d.R} h`, "Calcul cartographique"],
-      ["p — Rapport durée marée", String(d.p), "Article 4 de la convention"],
-      ["dr — Durée du remorquage", `${calc.drReel} h${calc.drForcee ? " (minimum fictif 12 h appliqué)" : ""}`, "Rapports de mer"],
-      ["m — Coefficient météo", String(d.m), "Bulletin Météo France"],
+      ["V - Ventes de référence", fmtEur(d.V), "Bulletins de criée - 3 marées encadrantes"],
+      ["H - Heures sur lieux de pêche", `${d.H} h`, "Carnet de pêche / journal de bord"],
+      ["A - Heures d'interruption", `${d.A} h`, "Rapports de mer"],
+      ["R - Trajet direct théorique", `${d.R} h`, "Calcul cartographique"],
+      ["p - Rapport durée marée", String(d.p), "Article 4 de la convention"],
+      ["dr - Durée du remorquage", `${calc.drReel} h${calc.drForcee ? " (minimum fictif 12 h appliqué)" : ""}`, "Rapports de mer"],
+      ["m - Coefficient météo", String(d.m), "Bulletin Météo France"],
       ["Avaries de l'assistant", fmtEur(d.avaries), "Constat contradictoire"],
       ["Indemnité d'immobilisation", fmtEur(d.immo), "Justificatifs d'exploitation"],
     ], { aligns: [AlignmentType.LEFT, AlignmentType.RIGHT, AlignmentType.LEFT], widths: [40, 25, 35] }),
@@ -329,30 +329,30 @@ export function docxBoulogne(d, calc, options = {}) {
     // Calcul détaillé
     h1("Détail du calcul de l'indemnité"),
 
-    h2("Poste X — Compensation de la perte de pêche"),
+    h2("Poste X - Compensation de la perte de pêche"),
     table([
       ["Étape", "Formule", "Résultat"],
-      ["Q — Produit horaire moyen", `V / H = ${fmt(d.V)} / ${fmt(d.H)}`, fmtEur(calc.Q) + "/h"],
-      ["T — Temps perdu", `A + R − 2 × p × R = ${d.A} + ${d.R} − 2 × ${Math.min(parseFloat(d.p), 1)} × ${d.R}`, calc.T + " h"],
+      ["Q - Produit horaire moyen", `V / H = ${fmt(d.V)} / ${fmt(d.H)}`, fmtEur(calc.Q) + "/h"],
+      ["T - Temps perdu", `A + R − 2 × p × R = ${d.A} + ${d.R} − 2 × ${Math.min(parseFloat(d.p), 1)} × ${d.R}`, calc.T + " h"],
       [{ text: "X = Q × T", opts: { bold: true } }, "", { text: fmtEur(calc.X), opts: { bold: true } }],
     ], { aligns: [AlignmentType.LEFT, AlignmentType.LEFT, AlignmentType.RIGHT], widths: [30, 45, 25] }),
     spacer(),
 
-    h2("Poste Y — Rémunération du service rendu"),
+    h2("Poste Y - Rémunération du service rendu"),
     table([
       ["Étape", "Formule", "Résultat"],
-      ["I — Indemnité horaire", `(W/100)×[(8,5W+16475)/(W+350)]×Kb×(1/6,55957)`, fmtEur(calc.I) + "/h"],
+      ["I - Indemnité horaire", `(W/100)×[(8,5W+16475)/(W+350)]×Kb×(1/6,55957)`, fmtEur(calc.I) + "/h"],
       [{ text: "Y = I × dr × m", opts: { bold: true } }, `${fmt(calc.I)} × ${calc.dr} × ${d.m}`, { text: fmtEur(calc.Y), opts: { bold: true } }],
     ], { aligns: [AlignmentType.LEFT, AlignmentType.LEFT, AlignmentType.RIGHT], widths: [30, 45, 25] }),
     spacer(),
 
-    h2("Poste Z — Dommages subis par l'assistant"),
+    h2("Poste Z - Dommages subis par l'assistant"),
     table([
       ["Élément", "", "Montant"],
       ["Avaries constatées contradictoirement", "", fmtEur(d.avaries)],
       ["Détérioration remorque (25 % de Y)", "0,25 × Y", fmtEur(calc.remorque)],
       ["Indemnité d'immobilisation", "", fmtEur(d.immo)],
-      [{ text: "Z — total", opts: { bold: true } }, "", { text: fmtEur(calc.Z), opts: { bold: true } }],
+      [{ text: "Z - total", opts: { bold: true } }, "", { text: fmtEur(calc.Z), opts: { bold: true } }],
     ], { aligns: [AlignmentType.LEFT, AlignmentType.LEFT, AlignmentType.RIGHT], widths: [50, 25, 25] }),
     spacer(200),
 
@@ -365,8 +365,8 @@ export function docxBoulogne(d, calc, options = {}) {
   ];
 
   return buildDoc({
-    title: `LA HUNE — Boulogne — ${d.title || "Rapport"}`,
-    headerTitle: "Rapport d'assistance — Convention de Boulogne",
+    title: `LA HUNE - Boulogne - ${d.title || "Rapport"}`,
+    headerTitle: "Rapport d'assistance - Convention de Boulogne",
     missionRef,
     content,
     includeConclusions,
@@ -374,33 +374,37 @@ export function docxBoulogne(d, calc, options = {}) {
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
-// MODULE CONCARNEAU — RAPPORT WORD
+// MODULE CONCARNEAU - RAPPORT WORD
 // ═══════════════════════════════════════════════════════════════════════════
 
 export function docxConcarneau(d, calc, options = {}) {
   const { missionRef = "", includeConclusions = true } = options;
 
+  const nb = (v) => Number(v).toLocaleString("fr-FR", { maximumFractionDigits: 4 });
+
   const content = [
     h1("Référence du dossier"),
-    metaRow("Dossier", d.title || "—"),
+    metaRow("Dossier", d.title || "-"),
     metaRow("Convention", "Concarneau (puissance < 900 CV)"),
-    metaRow("Coefficient Kc", String(d.kc)),
+    metaRow("Coefficient Kc", `${nb(d.kc)} (${d.sourceK || "année non précisée"})`),
     metaRow("Date du rapport", new Date().toLocaleDateString("fr-FR", { day: "2-digit", month: "long", year: "numeric" })),
     spacer(),
 
     h1("Données factuelles retenues"),
     table([
       ["Paramètre", "Valeur"],
-      ["Puissance W de l'assistant", `${d.W} CV — coefficient E = ${calc.E.coeff} (${calc.E.label})`],
+      ["Puissance W de l'assistant", `${d.W} CV - coefficient E = ${nb(calc.E.coeff)} (${calc.E.label})`],
       ["Puissance W de l'assisté", `${d.Wassiste} CV`],
-      ["N1 — Milles déroutement", `${d.N1} milles`],
-      ["Nrem — Milles à la remorque", `${d.Nrem} milles`],
-      ["A4 — Coefficient météo", String(d.a4)],
-      ["Jours depuis début de marée", `${d.jours} j (équivalent barème : ${calc.joursEquiv} j)`],
+      ["N1 - Milles déroutement", `${d.N1} milles`],
+      ["Nrem - Milles à la remorque", `${d.Nrem} milles`],
+      ["A4 - Coefficient météo", nb(calc.meteoMul)],
+      ["Jours depuis début de marée", `${calc.j} j (équivalent barème : ${nb(calc.joursEquiv)} j)`],
       ["Durée moyenne de marée", `${d.dureeMaree} j`],
       ["Distance port de refuge", `${d.dRefuge} milles`],
       ["Port étranger au Quartier", d.portEtranger ? "Oui" : "Non"],
-      ["Marée ≤ 4 j (B et C = 1)", d.maree4j ? "Oui" : "Non"],
+      ["Marée ≤ 4 j (B et C = 1)", calc.mareeCourte ? "Oui" : "Non"],
+      ["Immobilisation au port", `${calc.da} demi-journée(s) des premières 24 heures, ${calc.db} ensuite`],
+      ["Attente en mer", `entrée au port : ${nb(d.hAttenteEntree || 0)} h ; ruptures : ${calc.ruptures.length ? calc.ruptures.map((h) => nb(h) + " h").join(", ") : "aucune"}`],
       ["Avaries de l'assistant", fmtEur(d.avaries)],
     ], { aligns: [AlignmentType.LEFT, AlignmentType.LEFT], widths: [45, 55] }),
     spacer(),
@@ -408,13 +412,13 @@ export function docxConcarneau(d, calc, options = {}) {
     h1("Indemnité de base A"),
     table([
       ["Tranche", "Détail", "Montant"],
-      ["A1 — Déroutement", `${d.N1} milles × 0,91 €`, fmtEur(calc.A1)],
-      ["A2 — 0 à 5 milles", `${calc.milles_A2} milles × 4,57 €`, fmtEur(calc.A2)],
-      ["A3a — 6 à 50 milles", `${calc.milles_A3a} milles × 1,22 €`, fmtEur(calc.A3a)],
-      ["A3b — 51 à 400 milles", `${calc.milles_A3b} milles × 0,91 €`, fmtEur(calc.A3b)],
-      ["A3c — 401 à 600 milles", `${calc.milles_A3c} milles × 0,61 €`, fmtEur(calc.A3c)],
-      ["A3d — au-delà de 600 milles", `${calc.milles_A3d} milles × 0,30 €`, fmtEur(calc.A3d)],
-      ["A4 — Application coeff météo", `(A2+A3) × ${d.a4}`, fmtEur(calc.A23meteo)],
+      ["A1 - Déroutement", `${d.N1} milles × 0,91 €`, fmtEur(calc.A1)],
+      ["A2 - 0 à 5 milles", `${calc.milles_A2} milles × 4,57 €`, fmtEur(calc.A2)],
+      ["A3a - 6 à 50 milles", `${calc.milles_A3a} milles × 1,22 €`, fmtEur(calc.A3a)],
+      ["A3b - 51 à 400 milles", `${calc.milles_A3b} milles × 0,91 €`, fmtEur(calc.A3b)],
+      ["A3c - 401 à 600 milles", `${calc.milles_A3c} milles × 0,61 €`, fmtEur(calc.A3c)],
+      ["A3d - au-delà de 600 milles", `${calc.milles_A3d} milles × 0,30 €`, fmtEur(calc.A3d)],
+      ["A4 - Application coeff météo", `(A2+A3) × ${nb(calc.meteoMul)}`, fmtEur(calc.A23meteo)],
       [{ text: "A retenu", opts: { bold: true } }, "A1 + (A2+A3) × A4", { text: fmtEur(calc.A_total), opts: { bold: true } }],
     ], { aligns: [AlignmentType.LEFT, AlignmentType.LEFT, AlignmentType.RIGHT], widths: [30, 45, 25] }),
     spacer(),
@@ -422,21 +426,22 @@ export function docxConcarneau(d, calc, options = {}) {
     h1("Séquence de calcul (article III)"),
     table([
       ["Étape", "Calcul", "Résultat"],
-      [`× B (B = ${calc.B})`, "A × B", fmtEur(calc.A_total * calc.B)],
-      ["+ C (retour lieux pêche)", `0,61 × ${d.dRefuge} × ${calc.C_coeff}`, fmtEur(calc.C_val)],
-      ["+ D — attente en mer", "—", fmtEur(calc.D_avant)],
-      [`× E (puissance)`, `× ${calc.E.coeff}`, fmtEur(calc.apres_E)],
-      [`× Kc`, `× ${d.kc}`, fmtEur(calc.apres_Kc)],
-      ["× 1,20 (usure câbles)", "—", fmtEur(calc.apres_cables)],
-      ["+ Avaries assistant", "—", fmtEur(d.avaries)],
-      ["+ D — immobilisation au port", "Da + Db", fmtEur(calc.D_apres)],
-      ["+ Immobilisation > 7 jours", "—", fmtEur(d.immoLong)],
-      [{ text: "Indemnité d'assistance", opts: { bold: true } }, "", { text: fmtEur(calc.indemnite_avant_immo), opts: { bold: true } }],
+      [`× B (B = ${nb(calc.B)})`, "A × B", fmtEur(calc.apres_B)],
+      ["+ C (retour lieux pêche)", `0,61 × ${d.dRefuge} × ${nb(calc.C_coeff)}`, fmtEur(calc.C_val)],
+      ["+ D - immobilisation au port", `${calc.da} × 38,11 + ${calc.db} × 30,49`, fmtEur(calc.D_immo)],
+      ["+ D - attente en mer", "73,18 € au plus par attente", fmtEur(calc.D_attente)],
+      [`× E (puissance)`, `× ${nb(calc.E.coeff)}`, fmtEur(calc.apres_E)],
+      [`× Kc`, `× ${nb(d.kc)}`, fmtEur(calc.apres_Kc)],
+      ["× 1,20 (usure câbles)", "-", fmtEur(calc.apres_cables)],
+      ["+ Avaries assistant", "-", fmtEur(d.avaries)],
+      ["+ Immobilisation > 7 jours", "-", fmtEur(d.immoLong)],
+      [{ text: "Indemnité d'assistance", opts: { bold: true } }, "", { text: fmtEur(calc.indemnite), opts: { bold: true } }],
     ], { aligns: [AlignmentType.LEFT, AlignmentType.LEFT, AlignmentType.RIGHT], widths: [30, 45, 25] }),
     spacer(200),
 
-    resultBox("Indemnité d'assistance", fmtEur(calc.indemnite_assistant)),
+    resultBox("Indemnité d'assistance", fmtEur(calc.indemnite)),
     spacer(120),
+    ...(calc.coeffPanne !== 1 ? [p(`Panne propulsive du navire assisté : participation des assureurs à ${nb(calc.coeffPanne * 100)} %, soit ${fmtEur(calc.chargeAssureur)}, avant le dixième laissé à l'assuré.`, { size: 18 }), spacer(120)] : []),
     calc.isPetit
       ? resultBox(`Part assureur (9/10 + plafond ${fmtEur(calc.plafond_un_dixieme)})`, fmtEur(calc.part_assureur))
       : resultBox("Part assureur (10/10)", fmtEur(calc.part_assureur)),
@@ -444,12 +449,17 @@ export function docxConcarneau(d, calc, options = {}) {
 
   if (calc.isPetit) {
     content.push(spacer(120));
-    content.push(p(`Part restant à la charge de l'assuré (1/10 plafonné à 850 × Kc) : ${fmtEur(calc.part_assure)}`, { italics: true, color: GRAY, size: 16 }));
+    content.push(p(`Part restant à la charge de l'assuré${calc.coeffPanne !== 1 ? " (panne, et 1/10 plafonné à 850 × Kc)" : " (1/10 plafonné à 850 × Kc)"} : ${fmtEur(calc.part_assure)}`, { italics: true, color: GRAY, size: 16 }));
+  }
+
+  if (calc.alertes.length) {
+    content.push(spacer(120));
+    calc.alertes.forEach((a) => content.push(p(`À vérifier : ${a}`, { italics: true, color: GRAY, size: 16 })));
   }
 
   return buildDoc({
-    title: `LA HUNE — Concarneau — ${d.title || "Rapport"}`,
-    headerTitle: "Rapport d'assistance — Convention de Concarneau",
+    title: `LA HUNE - Concarneau - ${d.title || "Rapport"}`,
+    headerTitle: "Rapport d'assistance - Convention de Concarneau",
     missionRef,
     content,
     includeConclusions,
@@ -457,7 +467,7 @@ export function docxConcarneau(d, calc, options = {}) {
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
-// MODULE PERTES DE PÊCHE — RAPPORT WORD
+// MODULE PERTES DE PÊCHE - RAPPORT WORD
 // ═══════════════════════════════════════════════════════════════════════════
 
 export function docxPertesPeche(d, calc, options = {}) {
@@ -468,7 +478,7 @@ export function docxPertesPeche(d, calc, options = {}) {
     const detail = calc.refsDetail[i] || {};
     return [
       `Réf. ${String.fromCharCode(65 + i)}`,
-      r.nom || "—",
+      r.nom || "-",
       fmtEur(detail.totalCA),
       `${detail.totalJours} j`,
       fmtEur(detail.caJournalier),
@@ -477,9 +487,9 @@ export function docxPertesPeche(d, calc, options = {}) {
 
   const content = [
     h1("Référence du dossier"),
-    metaRow("Dossier", d.title || "—"),
-    metaRow("Navire sinistré", d.navireSinistre || "—"),
-    metaRow("Période d'arrêt", d.periode || "—"),
+    metaRow("Dossier", d.title || "-"),
+    metaRow("Navire sinistré", d.navireSinistre || "-"),
+    metaRow("Période d'arrêt", d.periode || "-"),
     metaRow("Jours d'arrêt", `${d.joursArret} j`),
     metaRow("Date du rapport", new Date().toLocaleDateString("fr-FR", { day: "2-digit", month: "long", year: "numeric" })),
     spacer(),
@@ -565,8 +575,8 @@ export function docxPertesPeche(d, calc, options = {}) {
   ];
 
   return buildDoc({
-    title: `LA HUNE — Pertes de pêche — ${d.title || "Rapport"}`,
-    headerTitle: "Évaluation — Perte de pêche",
+    title: `LA HUNE - Pertes de pêche - ${d.title || "Rapport"}`,
+    headerTitle: "Évaluation - Perte de pêche",
     missionRef,
     content,
     includeConclusions,
@@ -574,7 +584,7 @@ export function docxPertesPeche(d, calc, options = {}) {
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
-// MODULE ABORDAGE — RAPPORT WORD
+// MODULE ABORDAGE - RAPPORT WORD
 // ═══════════════════════════════════════════════════════════════════════════
 
 export function docxAbordage(d, calc, options = {}) {
@@ -584,10 +594,10 @@ export function docxAbordage(d, calc, options = {}) {
 
   const content = [
     h1("Référence du dossier"),
-    metaRow("Dossier", d.title || "—"),
-    metaRow("Navire A", d.navireA || "—"),
-    metaRow("Navire B", d.navireB || "—"),
-    metaRow("Date / Lieu", d.dateLieu || "—"),
+    metaRow("Dossier", d.title || "-"),
+    metaRow("Navire A", d.navireA || "-"),
+    metaRow("Navire B", d.navireB || "-"),
+    metaRow("Date / Lieu", d.dateLieu || "-"),
     metaRow("Date du rapport", new Date().toLocaleDateString("fr-FR", { day: "2-digit", month: "long", year: "numeric" })),
     spacer(),
 
@@ -677,8 +687,8 @@ export function docxAbordage(d, calc, options = {}) {
   ];
 
   return buildDoc({
-    title: `LA HUNE — Abordage — ${d.title || "Rapport"}`,
-    headerTitle: "Partage de responsabilité — Abordage",
+    title: `LA HUNE - Abordage - ${d.title || "Rapport"}`,
+    headerTitle: "Partage de responsabilité - Abordage",
     missionRef,
     content,
     includeConclusions,
@@ -701,7 +711,7 @@ export function docxNoteGenerique(title, paragraphs, options = {}) {
   ];
 
   return buildDoc({
-    title: `LA HUNE — Note technique`,
+    title: `LA HUNE - Note technique`,
     headerTitle: "Note technique",
     missionRef,
     content,
