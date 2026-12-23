@@ -9,7 +9,7 @@ import { A4_OPTS, calculConcarneau, VERSION_CONCARNEAU } from "../lib/concarneau
 const fmtNb = (v) => Number(v).toLocaleString("fr-FR", { maximumFractionDigits: 4 });
 
 const DEFAULT_DATA = {
-  title: "Cas pédagogique janvier 2020",
+  title: "Exemple de calcul, Concarneau",
   missionRef: "",
   W: "475", N1: "260", Nrem: "260", a4: "1", a4moyen: "",
   jours: "3", dureeMaree: "14", dRefuge: "180",

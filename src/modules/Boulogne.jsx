@@ -18,7 +18,7 @@ const M_BOULOGNE = [
 ];
 
 const DEFAULT_DATA = {
-  title: "Cas pédagogique janvier 2020",
+  title: "Exemple de calcul, Boulogne",
   missionRef: "",
   W: "700", V: "18000", H: "72", A: "72", R: "0", p: "0.8",
   drReel: "8", m: "1.3", avaries: "6000", immo: "3000",

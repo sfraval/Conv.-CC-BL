@@ -56,7 +56,7 @@ const REGLES_RIPAM = [
 
 // Barème par défaut (basé sur l'exemple LA HUNE) - modifiable par dossier
 const DEFAULT_DATA = {
-  title: "Cas pédagogique abordage",
+  title: "Exemple de calcul, abordage",
   missionRef: "",
   navireA: "Navire A",
   navireB: "Navire B",
@@ -210,7 +210,7 @@ export default function Abordage() {
 
       <Section title="Manquements RIPAM (COLREG 1972)">
         <InfoBox>
-          <strong>Méthode pédagogique LA HUNE :</strong> attribution de points par règle enfreinte. La part de responsabilité est ensuite calculée au prorata des points. <em>Le partage final reste une décision d'expert ou de juridiction.</em>
+          <strong>Méthode indicative LA HUNE :</strong> attribution de points par règle enfreinte. La part de responsabilité est ensuite calculée au prorata des points. <em>Le partage final reste une décision d'expert ou de juridiction.</em>
           <br /><br />
           <strong>Barème indicatif :</strong> Veille (R5) = 1 pt à chaque navire · Privilégié non manœuvrant = +2 pts · Navire entré en collision = +3 pts.
         </InfoBox>

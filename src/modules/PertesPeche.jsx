@@ -6,7 +6,7 @@ import { docxPertesPeche, downloadDocx } from "../lib/docx.js";
 
 // Données par défaut basées sur l'exemple xlsx LA HUNE
 const DEFAULT_DATA = {
-  title: "Cas pédagogique perte de pêche",
+  title: "Exemple de calcul, perte de pêche",
   missionRef: "",
   navireSinistre: "Navire X",
   periode: "21/09 - 17/02",
