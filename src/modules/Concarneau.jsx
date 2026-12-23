@@ -11,7 +11,7 @@ const fmtNb = (v) => Number(v).toLocaleString("fr-FR", { maximumFractionDigits: 
 const DEFAULT_DATA = {
   title: "Exemple de calcul, Concarneau",
   missionRef: "",
-  W: "475", N1: "260", Nrem: "260", a4: "1", a4moyen: "",
+  W: "475", N1: "260", N1joindre: "", valeurSauvee: "", perdition: false, Nrem: "260", a4: "1", a4moyen: "",
   jours: "3", dureeMaree: "14", dRefuge: "180",
   portEtranger: false, maree4j: false,
   da: "0", db: "0", hAttenteEntree: "0", hAttenteRupture: "0",
@@ -131,6 +131,9 @@ export default function Concarneau({ kc, sourceK, onRappelK }) {
         <Field label="Milles déroutement effectif (N1)" suffix="milles">
           <NumInput value={d.N1} onChange={set("N1")} suffix />
         </Field>
+        <Field label="Milles parcourus pour rejoindre l'assisté" suffix="milles" hint="Titre IV f) : le déroutement effectif ne peut pas les dépasser. Vide : plafond non vérifié.">
+          <NumInput value={d.N1joindre} onChange={set("N1joindre")} suffix />
+        </Field>
         <Field label="Milles à la remorque (total)" suffix="milles" hint="Décomposé automatiquement en tranches A2, A3a, A3b, A3c, A3d.">
           <NumInput value={d.Nrem} onChange={set("Nrem")} suffix />
         </Field>
@@ -197,6 +200,16 @@ export default function Concarneau({ kc, sourceK, onRappelK }) {
         </Field>
       </Section>
 
+      <Section title="Limites de la convention">
+        <Field label="Valeur des choses sauvées" suffix="€" hint="Titre I : l'indemnité ne peut pas la dépasser. Vide : plafond non vérifié.">
+          <NumInput value={d.valeurSauvee} onChange={set("valeurSauvee")} suffix />
+        </Field>
+        <label className="flex items-center gap-2 my-2 text-sm" style={{ color: INK }}>
+          <input type="checkbox" checked={!!d.perdition} onChange={(e) => set("perdition")(e.target.checked)} />
+          Navire en perdition (perte imminente, hors du pouvoir de son équipage)
+        </label>
+      </Section>
+
       {calc.panneApplicable && (
         <Section title="Panne propulsive du navire assisté (≤ 300 kW)">
           <Field label="Rang de la panne" hint="Participation des assureurs de l'assisté : 90 %, 25 %, puis 0. L'indemnité due à l'assistant ne change pas.">
@@ -212,7 +225,7 @@ export default function Concarneau({ kc, sourceK, onRappelK }) {
 
       <Section title="Calcul détaillé" accent>
         <div className="text-xs uppercase tracking-wider font-bold mb-2" style={{ color: NAVY }}>Indemnité de base A</div>
-        <StepRow label={`A1 - déroutement (${num(d.N1)} × 0,91)`} value={fmtEur(calc.A1)} />
+        <StepRow label={`A1 - déroutement (${fmtNb(calc.N1)} × 0,91)`} value={fmtEur(calc.A1)} />
         <StepRow label={`A2 - ${calc.milles_A2} milles × 4,57`} value={fmtEur(calc.A2)} />
         <StepRow label={`A3a - ${calc.milles_A3a} milles × 1,22`} value={fmtEur(calc.A3a)} />
         <StepRow label={`A3b - ${calc.milles_A3b} milles × 0,91`} value={fmtEur(calc.A3b)} />
@@ -231,9 +244,10 @@ export default function Concarneau({ kc, sourceK, onRappelK }) {
         <StepRow label="× 1,20 (câbles)" value={fmtEur(calc.apres_cables)} />
         <StepRow label="+ Avaries" value={fmtEur(num(d.avaries))} />
         <StepRow label="+ Immo > 7 j" value={fmtEur(num(d.immoLong))} />
-        <StepRow label="Indemnité d'assistance" value={fmtEur(calc.indemnite)} highlight />
+        {calc.plafonnee && <StepRow label="Avant plafond" value={fmtEur(calc.avantPlafond)} />}
+        <StepRow label="Indemnité d'assistance" value={calc.bloquants.length ? "non calculée" : fmtEur(calc.indemnite)} highlight />
 
-        {calc.alertes.map((a) => <Warn key={a}>{a}</Warn>)}
+        {[...calc.bloquants, ...calc.alertes].map((a) => <Warn key={a}>{a}</Warn>)}
       </Section>
 
       <Section title="Prise en charge assureur Corps">
@@ -250,12 +264,12 @@ export default function Concarneau({ kc, sourceK, onRappelK }) {
             {calc.coeffPanne !== 1 && <StepRow label={`Indemnité × ${fmtNb(calc.coeffPanne)} (panne)`} value={fmtEur(calc.chargeAssureur)} />}
             <StepRow label="Plafond 1/10 = 850 × Kc" value={fmtEur(calc.plafond_un_dixieme)} />
             <StepRow label={calc.coeffPanne !== 1 ? "Part assuré (panne et 1/10 plafonné)" : "Part assuré (1/10 plafonné)"} value={fmtEur(calc.part_assure)} />
-            <StepRow label="Part assureur" value={fmtEur(calc.part_assureur)} highlight />
+            <StepRow label="Part assureur" value={calc.bloquants.length ? "non calculée" : fmtEur(calc.part_assureur)} highlight />
           </>
         ) : (
           <>
             <InfoBox>Assisté &gt; 300 kW → remboursement intégral 10/10.</InfoBox>
-            <StepRow label="Remboursement assureur" value={fmtEur(calc.part_assureur)} highlight />
+            <StepRow label="Remboursement assureur" value={calc.bloquants.length ? "non calculé" : fmtEur(calc.part_assureur)} highlight />
           </>
         )}
       </Section>

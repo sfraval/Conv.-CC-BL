@@ -1,7 +1,8 @@
 import React, { useState, useMemo, useEffect } from "react";
 import { Save, FileDown, Trash2, FolderOpen, Plus, X } from "lucide-react";
-import { Field, NumInput, TextInput, Section, StepRow, InfoBox, Btn, ExportModal, fmtEur, fmt, num, NAVY, CORAL, INK } from "../components/ui.jsx";
+import { Field, NumInput, TextInput, Select, Warn, Section, StepRow, InfoBox, Btn, ExportModal, fmtEur, fmt, num, NAVY, CORAL, INK } from "../components/ui.jsx";
 import { saveDossier, loadByType, deleteDossier } from "../lib/storage.js";
+import { ECONOMIE_OPTS, calculPertes } from "../lib/pertes.js";
 import { docxPertesPeche, downloadDocx } from "../lib/docx.js";
 
 // Données par défaut basées sur l'exemple xlsx LA HUNE
@@ -25,30 +26,21 @@ const DEFAULT_DATA = {
     { annee: "N",   marees: [{ ca: "1528031", j: "48" }, { ca: "830543", j: "49" }, { ca: "897806", j: "51" }] },
   ],
   charges: [
-    { label: "Salaires équipage", montant: "1574261" },
-    { label: "Fuel", montant: "674000" },
-    { label: "Oil", montant: "52000" },
-    { label: "Sel", montant: "62000" },
-    { label: "Insurance", montant: "78000" },
-    { label: "Dotations", montant: "306000" },
-    { label: "Engine & Aux", montant: "163000" },
-    { label: "Vessel running", montant: "24000" },
-    { label: "Bridge computer aid", montant: "83000" },
-    { label: "Admin", montant: "180000" },
-    { label: "Comm", montant: "39000" },
-    { label: "Taxes", montant: "12000" },
+    { label: "Salaires équipage", montant: "1574261", economie: "", part: "", piece: "" },
+    { label: "Fuel", montant: "674000", economie: "", part: "", piece: "" },
+    { label: "Oil", montant: "52000", economie: "", part: "", piece: "" },
+    { label: "Sel", montant: "62000", economie: "", part: "", piece: "" },
+    { label: "Insurance", montant: "78000", economie: "", part: "", piece: "" },
+    { label: "Dotations", montant: "306000", economie: "", part: "", piece: "" },
+    { label: "Engine & Aux", montant: "163000", economie: "", part: "", piece: "" },
+    { label: "Vessel running", montant: "24000", economie: "", part: "", piece: "" },
+    { label: "Bridge computer aid", montant: "83000", economie: "", part: "", piece: "" },
+    { label: "Admin", montant: "180000", economie: "", part: "", piece: "" },
+    { label: "Comm", montant: "39000", economie: "", part: "", piece: "" },
+    { label: "Taxes", montant: "12000", economie: "", part: "", piece: "" },
   ],
   joursCharges: "270",
 };
-
-function sumMarees(marees) {
-  let totalCA = 0, totalJ = 0;
-  for (const m of marees) {
-    totalCA += num(m.ca);
-    totalJ += num(m.j);
-  }
-  return { totalCA, totalJours: totalJ };
-}
 
 export default function PertesPeche() {
   const [d, setD] = useState(DEFAULT_DATA);
@@ -61,46 +53,7 @@ export default function PertesPeche() {
 
   const set = (k) => (v) => setD({ ...d, [k]: v });
 
-  const calc = useMemo(() => {
-    // Étape 1 - Coefficient pondérateur
-    const refsDetail = d.references.map((r) => {
-      const s = sumMarees(r.marees);
-      return { ...s, caJournalier: s.totalJours > 0 ? s.totalCA / s.totalJours : 0 };
-    });
-    const caJournalierRefMoy = refsDetail.length > 0
-      ? refsDetail.reduce((a, b) => a + b.caJournalier, 0) / refsDetail.length
-      : 0;
-    const sinistreSum = sumMarees(d.sinistreMareesRef);
-    const caJournalierSinistre = sinistreSum.totalJours > 0 ? sinistreSum.totalCA / sinistreSum.totalJours : 0;
-    const coeffPond = caJournalierRefMoy > 0 ? caJournalierSinistre / caJournalierRefMoy : 0;
-
-    // Étape 2 - CA brut perdu
-    let caHistTotal = 0, joursHistTotal = 0;
-    for (const an of d.historique) {
-      const s = sumMarees(an.marees);
-      caHistTotal += s.totalCA;
-      joursHistTotal += s.totalJours;
-    }
-    const caJourHist = joursHistTotal > 0 ? caHistTotal / joursHistTotal : 0;
-    const joursArret = num(d.joursArret);
-    const caBrutPerdu = joursArret * caJourHist * coeffPond;
-
-    // Étape 3 - Charges
-    const totalCharges = d.charges.reduce((a, c) => a + num(c.montant), 0);
-    const joursCharges = num(d.joursCharges);
-    const chargeJour = joursCharges > 0 ? totalCharges / joursCharges : 0;
-    const chargesDeduire = chargeJour * joursArret;
-
-    // Étape 4 - Perte retenue
-    const perteRetenue = caBrutPerdu - chargesDeduire;
-
-    return {
-      refsDetail, caJournalierRefMoy,
-      sinistreTotalCA: sinistreSum.totalCA, sinistreTotalJours: sinistreSum.totalJours, caJournalierSinistre,
-      coeffPond, caHistTotal, joursHistTotal, caJourHist, joursArret, caBrutPerdu,
-      totalCharges, chargeJour, chargesDeduire, perteRetenue,
-    };
-  }, [d]);
+  const calc = useMemo(() => calculPertes(d), [d]);
 
   const onSave = () => {
     const saved = saveDossier({ id: currentId, type: "pertes-peche", title: d.title || "Sans titre", data: d });
@@ -147,7 +100,7 @@ export default function PertesPeche() {
     c[i] = { ...c[i], [key]: val };
     setD({ ...d, charges: c });
   };
-  const addCharge = () => setD({ ...d, charges: [...d.charges, { label: "", montant: "0" }] });
+  const addCharge = () => setD({ ...d, charges: [...d.charges, { label: "", montant: "0", economie: "", part: "", piece: "" }] });
   const removeCharge = (i) => setD({ ...d, charges: d.charges.filter((_, idx) => idx !== i) });
 
   return (
@@ -273,18 +226,39 @@ export default function PertesPeche() {
       </Section>
 
       {/* Étape 3 - Charges */}
-      <Section title="Étape 3 - Charges fixes à déduire">
+      <Section title="Étape 3 - Charges économisées pendant l'arrêt">
+        <InfoBox>Seule la part économisée pendant l'arrêt est déduite. À décider charge par charge, avec sa pièce.</InfoBox>
         {d.charges.map((c, i) => (
-          <div key={i} className="flex gap-2 mb-2 items-end">
-            <div className="flex-1">
-              <TextInput value={c.label} onChange={(v) => updateCharge(i, "label", v)} placeholder="Poste" />
+          <div key={i} className="mb-3 pb-3 border-b" style={{ borderColor: "#EDE8DC" }}>
+            <div className="flex gap-2 mb-2 items-end">
+              <div className="flex-1">
+                <TextInput value={c.label} onChange={(v) => updateCharge(i, "label", v)} placeholder="Charge" />
+              </div>
+              <div className="w-32">
+                <NumInput value={c.montant} onChange={(v) => updateCharge(i, "montant", v)} placeholder="€" />
+              </div>
+              <button onClick={() => removeCharge(i)} aria-label={`Retirer ${c.label || "la charge"}`} className="px-2 py-2 text-red-700 hover:bg-red-50 rounded">
+                <X size={14} />
+              </button>
             </div>
-            <div className="w-32">
-              <NumInput value={c.montant} onChange={(v) => updateCharge(i, "montant", v)} placeholder="€" />
+            <div className="flex gap-2 items-end">
+              <div className="w-32">
+                <div className="text-xs mb-1" style={{ color: NAVY }}>Économisée ?</div>
+                <Select value={c.economie || ""} onChange={(v) => updateCharge(i, "economie", v)}>
+                  {ECONOMIE_OPTS.map((o) => <option key={o.v} value={o.v}>{o.label}</option>)}
+                </Select>
+              </div>
+              {c.economie === "partie" && (
+                <div className="w-20">
+                  <div className="text-xs mb-1" style={{ color: NAVY }}>Part (%)</div>
+                  <NumInput value={c.part || ""} onChange={(v) => updateCharge(i, "part", v)} placeholder="%" />
+                </div>
+              )}
+              <div className="flex-1">
+                <div className="text-xs mb-1" style={{ color: NAVY }}>Pièce</div>
+                <TextInput value={c.piece || ""} onChange={(v) => updateCharge(i, "piece", v)} placeholder="ex. facture, bulletin" />
+              </div>
             </div>
-            <button onClick={() => removeCharge(i)} className="px-2 py-2 text-red-700 hover:bg-red-50 rounded">
-              <X size={14} />
-            </button>
           </div>
         ))}
         <Btn onClick={addCharge} icon={Plus} size="sm" variant="ghost">Ajouter un poste</Btn>
@@ -293,7 +267,8 @@ export default function PertesPeche() {
             <NumInput value={d.joursCharges} onChange={set("joursCharges")} suffix />
           </Field>
         </div>
-        <StepRow label="Total charges retenues" value={fmtEur(calc.totalCharges)} />
+        <StepRow label="Total des charges examinées" value={fmtEur(calc.totalCharges)} />
+        <StepRow label="Dont économisées pendant l'arrêt" value={fmtEur(calc.totalEconomise)} />
         <StepRow label={`÷ ${d.joursCharges} jours = charge journalière`} value={fmtEur(calc.chargeJour) + "/j"} />
         <StepRow label={`× ${calc.joursArret} jours d'arrêt = charges à déduire`} value={fmtEur(calc.chargesDeduire)} highlight />
       </Section>
@@ -301,8 +276,9 @@ export default function PertesPeche() {
       {/* Étape 4 - Résultat */}
       <Section title="Étape 4 - Perte de pêche retenue" accent>
         <StepRow label="CA brut perdu" value={fmtEur(calc.caBrutPerdu)} />
-        <StepRow label="− Charges à déduire" value={"− " + fmtEur(calc.chargesDeduire)} />
-        <StepRow label="Perte de pêche retenue" value={fmtEur(calc.perteRetenue)} highlight />
+        <StepRow label="− Charges économisées" value={"− " + fmtEur(calc.chargesDeduire)} />
+        <StepRow label="Perte de pêche retenue" value={calc.bloquants.length ? "non calculée" : fmtEur(calc.perteRetenue)} highlight />
+        {[...calc.bloquants, ...calc.alertes].map((a) => <Warn key={a}>{a}</Warn>)}
       </Section>
     </div>
   );

@@ -2,26 +2,18 @@ import React, { useState, useMemo, useEffect } from "react";
 import { Save, FileDown, Trash2, FolderOpen, Plus } from "lucide-react";
 import { Field, NumInput, TextInput, Select, Section, StepRow, Warn, InfoBox, Btn, ExportModal, fmtEur, num, NAVY, CORAL } from "../components/ui.jsx";
 import { saveDossier, loadByType, deleteDossier } from "../lib/storage.js";
+import { M_OPTS, calculBoulogne } from "../lib/boulogne.js";
 import { docxBoulogne, downloadDocx } from "../lib/docx.js";
 
-const M_BOULOGNE = [
-  { coeff: 1, label: "Forces 0-2 - calme à mer belle" },
-  { coeff: 1, label: "Force 3 - petite brise" },
-  { coeff: 1, label: "Force 4 - jolie brise" },
-  { coeff: 1.3, label: "Force 5 - bonne brise, mer agitée" },
-  { coeff: 1.3, label: "Force 6 - vent frais, mer forte" },
-  { coeff: 1.75, label: "Force 7 - grand frais" },
-  { coeff: 1.75, label: "Force 8 - coup de vent" },
-  { coeff: 2.2, label: "Force 9 - fort coup de vent" },
-  { coeff: 3, label: "Force 10 et + - tempête" },
-  { coeff: 1.3, label: "Brume épaisse par temps calme" },
-];
+const fmtNb = (v) => Number(v).toLocaleString("fr-FR", { maximumFractionDigits: 4 });
 
 const DEFAULT_DATA = {
   title: "Exemple de calcul, Boulogne",
   missionRef: "",
   W: "700", V: "18000", H: "72", A: "72", R: "0", p: "0.8",
-  drReel: "8", m: "1.3", avaries: "6000", immo: "3000",
+  drReel: "8", m: "1.3", mMoyen: "", avaries: "6000",
+  immoMode: "montant", immo: "3000", immoVentes: "0", immoSalaires: "0",
+  valeurSauvee: "", perdition: false,
 };
 
 export default function Boulogne({ kb, sourceK, onRappelK }) {
@@ -35,26 +27,7 @@ export default function Boulogne({ kb, sourceK, onRappelK }) {
 
   const set = (k) => (v) => setD({ ...d, [k]: v });
 
-  const calc = useMemo(() => {
-    const w = num(d.W), v = num(d.V), h = num(d.H), aa = num(d.A), rr = num(d.R);
-    const pp = Math.min(num(d.p), 1);
-    const drR = num(d.drReel);
-    const dr = Math.max(drR, 12);
-    const mm = num(d.m);
-
-    const Q = h > 0 ? v / h : 0;
-    const T = aa + rr - 2 * pp * rr;
-    const X = Q * T;
-
-    let I = 0;
-    if (w > 0) I = (w / 100) * ((8.5 * w + 16475) / (w + 350)) * kb * (1 / 6.55957);
-    const Y = I * dr * mm;
-
-    const remorque = 0.25 * Y;
-    const Z = num(d.avaries) + remorque + num(d.immo);
-    const total = X + Y + Z;
-    return { Q, T, X, I, Y, dr, drReel: drR, drForcee: drR < 12, remorque, Z, total };
-  }, [d, kb]);
+  const calc = useMemo(() => calculBoulogne(d, kb), [d, kb]);
 
   const onSave = () => {
     const saved = saveDossier({ id: currentId, type: "boulogne", title: d.title || "Sans titre", data: { ...d, kb, sourceK } });
@@ -176,21 +149,51 @@ export default function Boulogne({ kb, sourceK, onRappelK }) {
         )}
         <Field label="Coefficient météo m">
           <Select value={d.m} onChange={set("m")}>
-            {M_BOULOGNE.map((opt) => (
-              <option key={opt.label} value={opt.coeff}>{opt.label} - m = {opt.coeff}</option>
-            ))}
+            {M_OPTS.map((o) => <option key={o.coeff} value={o.coeff}>{o.label}</option>)}
           </Select>
         </Field>
+        {d.m === "moyen" && (
+          <Field label="Coefficient météo moyen" hint="Article 7 : coefficient moyen obtenu par interpolation quand le temps varie pendant le remorquage.">
+            <NumInput value={d.mMoyen} onChange={set("mMoyen")} step="0.01" />
+          </Field>
+        )}
       </Section>
 
       <Section title="Poste Z - Dommages de l'assistant">
         <Field label="Avaries constatées contradictoirement" suffix="€">
           <NumInput value={d.avaries} onChange={set("avaries")} suffix />
         </Field>
-        <Field label="Indemnité d'immobilisation" suffix="€" hint="Perte d'exploitation nette : ventes navires similaires moins frais non exposés (forfait 30 %) plus salaires économisés.">
-          <NumInput value={d.immo} onChange={set("immo")} suffix />
+        <Field label="Immobilisation au port (article 9)">
+          <Select value={d.immoMode} onChange={set("immoMode")}>
+            <option value="montant">Montant net déjà établi</option>
+            <option value="detail">Calcul depuis les ventes des bateaux similaires</option>
+          </Select>
         </Field>
+        {d.immoMode === "detail" ? (
+          <>
+            <Field label="Ventes des bateaux similaires" suffix="€" hint="Même pêche, pendant une période couvrant l'immobilisation, bulletins de criée à l'appui.">
+              <NumInput value={d.immoVentes} onChange={set("immoVentes")} suffix />
+            </Field>
+            <Field label="Salaires d'équipage économisés" suffix="€" hint="Déduits en plus du forfait de 30 %, s'il y en a.">
+              <NumInput value={d.immoSalaires} onChange={set("immoSalaires")} suffix />
+            </Field>
+          </>
+        ) : (
+          <Field label="Indemnité d'immobilisation" suffix="€" hint="Montant net : ventes, moins 30 % de frais non exposés, moins les salaires économisés.">
+            <NumInput value={d.immo} onChange={set("immo")} suffix />
+          </Field>
+        )}
         <InfoBox>La <strong>détérioration de remorque</strong> est calculée automatiquement à 25 % de Y.</InfoBox>
+      </Section>
+
+      <Section title="Limites de la convention">
+        <Field label="Valeur des choses sauvées" suffix="€" hint="Chapitre I : l'indemnité ne peut pas la dépasser. Vide : plafond non vérifié.">
+          <NumInput value={d.valeurSauvee} onChange={set("valeurSauvee")} suffix />
+        </Field>
+        <label className="flex items-center gap-2 my-2 text-sm">
+          <input type="checkbox" checked={!!d.perdition} onChange={(e) => set("perdition")(e.target.checked)} />
+          Navire en perdition (perte imminente, hors du pouvoir de son équipage)
+        </label>
       </Section>
 
       <Section title="Calcul détaillé" accent>
@@ -201,19 +204,22 @@ export default function Boulogne({ kb, sourceK, onRappelK }) {
 
         <div className="text-xs uppercase tracking-wider font-bold mt-4 mb-2" style={{ color: NAVY }}>Poste Y</div>
         <StepRow label="I (€/h)" formula={`Kb = ${kb} (${sourceK})`} value={fmtEur(calc.I) + "/h"} />
-        <StepRow label="Y = I × dr × m" formula={`× ${calc.dr} × ${d.m}`} value={fmtEur(calc.Y)} />
+        <StepRow label="Y = I × dr × m" formula={`× ${calc.dr} × ${fmtNb(calc.m)}`} value={fmtEur(calc.Y)} />
 
         <div className="text-xs uppercase tracking-wider font-bold mt-4 mb-2" style={{ color: NAVY }}>Poste Z</div>
         <StepRow label="Avaries" value={fmtEur(num(d.avaries))} />
         <StepRow label="Détérioration remorque (25 % de Y)" value={fmtEur(calc.remorque)} />
-        <StepRow label="Immobilisation" value={fmtEur(num(d.immo))} />
+        {calc.immoDetail && <StepRow label="Ventes, moins 30 %, moins salaires" formula={`${fmtEur(num(d.immoVentes))} − ${fmtEur(calc.fraisNonExposes)} − ${fmtEur(num(d.immoSalaires))}`} value={fmtEur(calc.immo)} />}
+        <StepRow label="Immobilisation" value={fmtEur(calc.immo)} />
         <StepRow label="Z" value={fmtEur(calc.Z)} />
 
-        <StepRow label="Indemnité = X + Y + Z" value={fmtEur(calc.total)} highlight />
+        {calc.plafonnee && <StepRow label="X + Y + Z avant plafond" value={fmtEur(calc.avantPlafond)} />}
+        <StepRow label={calc.plafonnee ? "Indemnité, plafonnée" : "Indemnité = X + Y + Z"} value={calc.bloquants.length ? "non calculée" : fmtEur(calc.total)} highlight />
+        {[...calc.bloquants, ...calc.alertes].map((a) => <Warn key={a}>{a}</Warn>)}
       </Section>
 
       <Section title="Prise en charge assureur Corps">
-        <StepRow label="Remboursement à l'assuré (10/10)" value={fmtEur(calc.total)} highlight />
+        <StepRow label="Remboursement à l'assuré (10/10)" value={calc.bloquants.length ? "non calculé" : fmtEur(calc.total)} highlight />
       </Section>
     </div>
   );
