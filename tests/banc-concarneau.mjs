@@ -14,7 +14,7 @@ const v = (nom, obtenu, attendu, tol = 0.005) => {
   console.log(`${bon ? "[ok]" : "[KO]"} ${nom} : ${typeof obtenu === "number" ? obtenu.toFixed(4) : obtenu} (attendu ${attendu})`);
 };
 
-v("cas pédagogique 2020, inchangé", calc(base, 8.44).indemnite, 17689.69);
+v("cas de référence 2020, inchangé", calc(base, 8.44).indemnite, 17689.69);
 // 2 x 38,11 = 76,22 ; x 2,55 x 9,06 x 1,20 = 2 113,09
 v("immobilisation de 24 heures, avant les coefficients", calc({ ...zero, da: "2" }, 9.06).indemnite, 2113.09);
 // (76,22 + 3 x 30,49 = 167,69) x 2,55 x 9,06 x 1,20 = 4 648,97
