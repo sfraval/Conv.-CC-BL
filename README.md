@@ -4,6 +4,16 @@ PWA d'aide à l'expertise maritime sur les sinistres pêche, regroupant quatre m
 
 > Cabinet d'expertise maritime indépendant · Landéda, Finistère
 
+## Version 3.2.0 (23/12/2026)
+
+- Boulogne : coefficient météo moyen quand le temps varie (article 7) ; immobilisation calculée depuis les ventes des bateaux similaires, moins 30 %, moins les salaires économisés (article 9).
+- Concarneau : déroutement limité aux milles parcourus pour rejoindre l'assisté (titre IV, f).
+- Les deux : indemnité limitée à la valeur des choses sauvées ; navire en perdition, barème non appliqué ; une donnée indispensable absente donne « non calculée », jamais un montant.
+- Perte de pêche : chaque charge porte « économisée : oui, non, en partie » et sa pièce ; seule la part économisée est déduite. Une charge non décidée n'est pas déduite, et c'est dit. Un navire de référence laissé vide ne fausse plus la moyenne.
+- Export JSON : les résultats sont joints à chaque dossier (sauf l'abordage), pour être recalculés et comparés ailleurs.
+
+Un dossier de perte de pêche enregistré avant cette version se rouvre avec toutes ses charges « à décider » : le montant change tant qu'elles ne le sont pas.
+
 ## Version 3.1.0 (23/12/2026)
 
 Module Concarneau remis d'accord avec le texte de la convention (modèle de police de France Assureurs) :
@@ -16,7 +26,7 @@ Module Concarneau remis d'accord avec le texte de la convention (modèle de poli
 - marée moyenne de 4 jours ou moins : B et C égaux à 1 sans case à cocher ;
 - année du coefficient Kb ou Kc imprimée, et un dossier rouvert reprend son propre coefficient.
 
-`npm run build` lance d'abord `tests/banc-concarneau.mjs` : un calcul faux arrête la mise en ligne.
+`npm run build` lance d'abord les trois bancs d'essai du dossier `tests/` : un calcul faux arrête la mise en ligne.
 
 ## Nouveautés V3
 
@@ -38,8 +48,8 @@ Barème complet : indemnité de base A (déroutement, remorquage avec tranches 0
 ### 3. Pertes de pêche (méthode 4 étapes)
 - **Étape 1** : Coefficient pondérateur sur 3 navires de référence
 - **Étape 2** : CA brut perdu sur historique 3 ans
-- **Étape 3** : Charges fixes à déduire (édition libre du tableau)
-- **Étape 4** : Perte retenue = CA brut perdu − charges déductibles
+- **Étape 3** : Charges économisées pendant l'arrêt, décidées une par une
+- **Étape 4** : Perte retenue = CA brut perdu − charges économisées
 
 ### 4. Abordage RIPAM / COLREG
 Partage de responsabilité par système de points sur les manquements aux règles du RIPAM. Catalogue intégré V3 avec **30 règles dissociées** (R5 à R38, sections I, II, III, C, D, E). Calcul automatique des soldes (qui doit combien à qui).
@@ -50,7 +60,7 @@ Partage de responsabilité par système de points sur les manquements aux règle
 |---|---|---|
 | Boulogne | W=700 CV, V=18 000 €, H=72 h, A=72 h, R=0, p=0,8, dr=12 h, m=1,3, avaries=6 000 €, immo=3 000 €, Kb=4,05 | **28 799,93 €** |
 | Concarneau | N1=Nrem=260 milles, A4=1, B=1, dRefuge=180 milles, E=2,55 (450-499 CV), Kc=8,44, avaries=1 800 € | **17 689,69 €** |
-| Pertes de pêche | 72 j d'arrêt, coeff pondérateur 0,8946, CA/j histo 21 522,60 €, charges 12 026,89 €/j | **520 440,25 €** |
+| Pertes de pêche | 72 j d'arrêt, coeff pondérateur 0,8946, CA/j histo 21 522,60 €, charges 12 026,89 €/j, toutes économisées | **520 440,25 €** |
 | Abordage | A: 6 pts (1+2+3), B: 1 pt | A = 6/7 = 85,71 % · B = 1/7 = 14,29 % |
 
 ## Sauvegarde et partage

@@ -1,12 +1,12 @@
 {
   "name": "lahune-conventions-pwa",
   "private": true,
-  "version": "3.1.1",
+  "version": "3.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "test": "node tests/banc-concarneau.mjs",
-    "build": "node tests/banc-concarneau.mjs && vite build",
+    "test": "node tests/banc-concarneau.mjs && node tests/banc-boulogne.mjs && node tests/banc-pertes.mjs",
+    "build": "npm test && vite build",
     "preview": "vite preview"
   },
   "dependencies": {
