@@ -1,6 +1,8 @@
 // Stockage local des dossiers d'expertise
 // Structure : { id, type, title, createdAt, updatedAt, data }
 
+import { avecResultats, sansResultats } from "./resultats.js";
+
 const STORAGE_KEY = "lahune.dossiers.v1";
 
 export function loadAll() {
@@ -52,7 +54,7 @@ export function loadByType(type) {
 
 export function exportAll() {
   const dossiers = loadAll();
-  const blob = new Blob([JSON.stringify(dossiers, null, 2)], { type: "application/json" });
+  const blob = new Blob([JSON.stringify(avecResultats(dossiers), null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
@@ -69,7 +71,7 @@ export async function importFromFile(file) {
   const existingIds = new Set(existing.map((d) => d.id));
   const merged = [...existing];
   for (const d of parsed) {
-    if (!existingIds.has(d.id)) merged.push(d);
+    if (!existingIds.has(d.id)) merged.push(sansResultats(d));
   }
   saveAll(merged);
   return merged.length - existing.length;

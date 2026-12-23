@@ -8,6 +8,8 @@ import {
   convertInchesToTwip, LineRuleType, HeightRule
 } from "docx";
 
+import { n as lire } from "./nombres.js";
+
 // Couleurs LA HUNE en hex sans # (format docx)
 const NAVY = "1C2E5C";
 const CORAL = "E85B3A";
@@ -26,7 +28,18 @@ function fmt(n) {
   if (n === null || n === undefined || Number.isNaN(n)) return "-";
   return new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
 }
-const fmtEur = (n) => fmt(n) + " €";
+const nombre = (v) => (typeof v === "string" ? lire(v) : v);
+const fmtEur = (n) => fmt(nombre(n)) + " €";
+const nb4 = (v) => Number(v).toLocaleString("fr-FR", { maximumFractionDigits: 4 });
+// Limites et points à vérifier d'une convention, sous le résultat
+const limites = (calc, ou) => [
+  p(calc.valeurSauvee > 0
+    ? `Valeur des choses sauvées : ${fmtEur(calc.valeurSauvee)} (${ou}, plafond de l'indemnité)${calc.plafonnee ? ` ; montant avant plafond : ${fmtEur(calc.avantPlafond)}` : ""}.`
+    : `L'indemnité ne peut dépasser la valeur des choses sauvées (${ou} de la convention) ; cette valeur n'est pas renseignée, le plafond n'est pas vérifié.`,
+  { italics: true, color: GRAY, size: 16 }),
+];
+const aVerifier = (calc) => [...calc.bloquants.map((a) => [a, true]), ...calc.alertes.map((a) => [a, false])]
+  .map(([a, b]) => p(`${b ? "Calcul impossible" : "À vérifier"} : ${a}`, { bold: b, color: b ? CORAL : GRAY, italics: !b, size: 16 }));
 
 // ─── Composants atomiques ───
 
@@ -318,11 +331,14 @@ export function docxBoulogne(d, calc, options = {}) {
       ["H - Heures sur lieux de pêche", `${d.H} h`, "Carnet de pêche / journal de bord"],
       ["A - Heures d'interruption", `${d.A} h`, "Rapports de mer"],
       ["R - Trajet direct théorique", `${d.R} h`, "Calcul cartographique"],
-      ["p - Rapport durée marée", String(d.p), "Article 4 de la convention"],
+      ["p - Rapport durée marée", nb4(calc.p), "Article 4 de la convention"],
       ["dr - Durée du remorquage", `${calc.drReel} h${calc.drForcee ? " (minimum fictif 12 h appliqué)" : ""}`, "Rapports de mer"],
-      ["m - Coefficient météo", String(d.m), "Bulletin Météo France"],
+      ["m - Coefficient météo", `${nb4(calc.m)}${d.m === "moyen" ? " (moyen, temps variable)" : ""}`, "Bulletin Météo France"],
       ["Avaries de l'assistant", fmtEur(d.avaries), "Constat contradictoire"],
-      ["Indemnité d'immobilisation", fmtEur(d.immo), "Justificatifs d'exploitation"],
+      ...(calc.immoDetail ? [
+        ["Ventes des bateaux similaires pendant l'immobilisation", fmtEur(d.immoVentes), "Bulletins de criée (article 9)"],
+        ["Salaires d'équipage économisés", fmtEur(d.immoSalaires), "Justificatifs d'exploitation"],
+      ] : [["Indemnité d'immobilisation", fmtEur(d.immo), "Justificatifs d'exploitation"]]),
     ], { aligns: [AlignmentType.LEFT, AlignmentType.RIGHT, AlignmentType.LEFT], widths: [40, 25, 35] }),
     spacer(),
 
@@ -332,8 +348,8 @@ export function docxBoulogne(d, calc, options = {}) {
     h2("Poste X - Compensation de la perte de pêche"),
     table([
       ["Étape", "Formule", "Résultat"],
-      ["Q - Produit horaire moyen", `V / H = ${fmt(d.V)} / ${fmt(d.H)}`, fmtEur(calc.Q) + "/h"],
-      ["T - Temps perdu", `A + R − 2 × p × R = ${d.A} + ${d.R} − 2 × ${Math.min(parseFloat(d.p), 1)} × ${d.R}`, calc.T + " h"],
+      ["Q - Produit horaire moyen", `V / H = ${fmt(nombre(d.V))} / ${fmt(nombre(d.H))}`, fmtEur(calc.Q) + "/h"],
+      ["T - Temps perdu", `A + R − 2 × p × R = ${d.A} + ${d.R} − 2 × ${nb4(calc.p)} × ${d.R}`, calc.T + " h"],
       [{ text: "X = Q × T", opts: { bold: true } }, "", { text: fmtEur(calc.X), opts: { bold: true } }],
     ], { aligns: [AlignmentType.LEFT, AlignmentType.LEFT, AlignmentType.RIGHT], widths: [30, 45, 25] }),
     spacer(),
@@ -342,7 +358,7 @@ export function docxBoulogne(d, calc, options = {}) {
     table([
       ["Étape", "Formule", "Résultat"],
       ["I - Indemnité horaire", `(W/100)×[(8,5W+16475)/(W+350)]×Kb×(1/6,55957)`, fmtEur(calc.I) + "/h"],
-      [{ text: "Y = I × dr × m", opts: { bold: true } }, `${fmt(calc.I)} × ${calc.dr} × ${d.m}`, { text: fmtEur(calc.Y), opts: { bold: true } }],
+      [{ text: "Y = I × dr × m", opts: { bold: true } }, `${fmt(calc.I)} × ${calc.dr} × ${nb4(calc.m)}`, { text: fmtEur(calc.Y), opts: { bold: true } }],
     ], { aligns: [AlignmentType.LEFT, AlignmentType.LEFT, AlignmentType.RIGHT], widths: [30, 45, 25] }),
     spacer(),
 
@@ -351,17 +367,18 @@ export function docxBoulogne(d, calc, options = {}) {
       ["Élément", "", "Montant"],
       ["Avaries constatées contradictoirement", "", fmtEur(d.avaries)],
       ["Détérioration remorque (25 % de Y)", "0,25 × Y", fmtEur(calc.remorque)],
-      ["Indemnité d'immobilisation", "", fmtEur(d.immo)],
+      ["Indemnité d'immobilisation", calc.immoDetail ? "ventes, moins 30 %, moins salaires" : "", fmtEur(calc.immo)],
       [{ text: "Z - total", opts: { bold: true } }, "", { text: fmtEur(calc.Z), opts: { bold: true } }],
     ], { aligns: [AlignmentType.LEFT, AlignmentType.LEFT, AlignmentType.RIGHT], widths: [50, 25, 25] }),
     spacer(200),
 
     // Résultat
-    resultBox("Indemnité d'assistance (X + Y + Z)", fmtEur(calc.total)),
+    resultBox(calc.plafonnee ? "Indemnité d'assistance, plafonnée" : "Indemnité d'assistance (X + Y + Z)", calc.bloquants.length ? "non calculée" : fmtEur(calc.total)),
     spacer(120),
-    resultBox("Remboursement assureur Corps (10/10)", fmtEur(calc.total)),
+    resultBox("Remboursement assureur Corps (10/10)", calc.bloquants.length ? "non calculé" : fmtEur(calc.total)),
     spacer(120),
-    p("L'indemnité ne peut excéder la valeur des choses sauvées (article L. 5132-6 du Code des transports).", { italics: true, color: GRAY, size: 16 }),
+    ...limites(calc, "chapitre I"),
+    ...aVerifier(calc),
   ];
 
   return buildDoc({
@@ -395,7 +412,7 @@ export function docxConcarneau(d, calc, options = {}) {
       ["Paramètre", "Valeur"],
       ["Puissance W de l'assistant", `${d.W} CV - coefficient E = ${nb(calc.E.coeff)} (${calc.E.label})`],
       ["Puissance W de l'assisté", `${d.Wassiste} CV`],
-      ["N1 - Milles déroutement", `${d.N1} milles`],
+      ["N1 - Milles déroutement", `${nb4(calc.N1)} milles${calc.N1 < calc.N1saisi ? ` (${nb4(calc.N1saisi)} saisis, ramenés aux milles parcourus pour rejoindre l'assisté)` : ""}`],
       ["Nrem - Milles à la remorque", `${d.Nrem} milles`],
       ["A4 - Coefficient météo", nb(calc.meteoMul)],
       ["Jours depuis début de marée", `${calc.j} j (équivalent barème : ${nb(calc.joursEquiv)} j)`],
@@ -412,7 +429,7 @@ export function docxConcarneau(d, calc, options = {}) {
     h1("Indemnité de base A"),
     table([
       ["Tranche", "Détail", "Montant"],
-      ["A1 - Déroutement", `${d.N1} milles × 0,91 €`, fmtEur(calc.A1)],
+      ["A1 - Déroutement", `${nb4(calc.N1)} milles × 0,91 €`, fmtEur(calc.A1)],
       ["A2 - 0 à 5 milles", `${calc.milles_A2} milles × 4,57 €`, fmtEur(calc.A2)],
       ["A3a - 6 à 50 milles", `${calc.milles_A3a} milles × 1,22 €`, fmtEur(calc.A3a)],
       ["A3b - 51 à 400 milles", `${calc.milles_A3b} milles × 0,91 €`, fmtEur(calc.A3b)],
@@ -439,12 +456,12 @@ export function docxConcarneau(d, calc, options = {}) {
     ], { aligns: [AlignmentType.LEFT, AlignmentType.LEFT, AlignmentType.RIGHT], widths: [30, 45, 25] }),
     spacer(200),
 
-    resultBox("Indemnité d'assistance", fmtEur(calc.indemnite)),
+    resultBox(calc.plafonnee ? "Indemnité d'assistance, plafonnée" : "Indemnité d'assistance", calc.bloquants.length ? "non calculée" : fmtEur(calc.indemnite)),
     spacer(120),
     ...(calc.coeffPanne !== 1 ? [p(`Panne propulsive du navire assisté : participation des assureurs à ${nb(calc.coeffPanne * 100)} %, soit ${fmtEur(calc.chargeAssureur)}, avant le dixième laissé à l'assuré.`, { size: 18 }), spacer(120)] : []),
     calc.isPetit
-      ? resultBox(`Part assureur (9/10 + plafond ${fmtEur(calc.plafond_un_dixieme)})`, fmtEur(calc.part_assureur))
-      : resultBox("Part assureur (10/10)", fmtEur(calc.part_assureur)),
+      ? resultBox(`Part assureur (9/10 + plafond ${fmtEur(calc.plafond_un_dixieme)})`, calc.bloquants.length ? "non calculée" : fmtEur(calc.part_assureur))
+      : resultBox("Part assureur (10/10)", calc.bloquants.length ? "non calculée" : fmtEur(calc.part_assureur)),
   ];
 
   if (calc.isPetit) {
@@ -452,10 +469,7 @@ export function docxConcarneau(d, calc, options = {}) {
     content.push(p(`Part restant à la charge de l'assuré${calc.coeffPanne !== 1 ? " (panne, et 1/10 plafonné à 850 × Kc)" : " (1/10 plafonné à 850 × Kc)"} : ${fmtEur(calc.part_assure)}`, { italics: true, color: GRAY, size: 16 }));
   }
 
-  if (calc.alertes.length) {
-    content.push(spacer(120));
-    calc.alertes.forEach((a) => content.push(p(`À vérifier : ${a}`, { italics: true, color: GRAY, size: 16 })));
-  }
+  content.push(spacer(120), ...limites(calc, "titre I"), ...aVerifier(calc));
 
   return buildDoc({
     title: `LA HUNE - Concarneau - ${d.title || "Rapport"}`,
@@ -498,7 +512,7 @@ export function docxPertesPeche(d, calc, options = {}) {
     p("L'évaluation de la perte de pêche est conduite selon la méthode dite « des trois navires de référence », usuelle en expertise maritime sur sinistre pêche. Elle se déroule en quatre temps :"),
     p("1.  Détermination d'un coefficient pondérateur reflétant la performance relative du navire sinistré."),
     p("2.  Calcul du chiffre d'affaires brut perdu sur la période d'arrêt, à partir de l'historique du navire sinistré."),
-    p("3.  Identification des charges fixes à déduire (charges non engagées pendant l'arrêt)."),
+    p("3.  Déduction des seules charges économisées pendant l'arrêt, décidées une par une avec leur pièce."),
     p("4.  Détermination de la perte nette retenue."),
     spacer(),
 
@@ -509,7 +523,7 @@ export function docxPertesPeche(d, calc, options = {}) {
       ...refRows,
       [
         { text: "", opts: { shading: SAND } },
-        { text: "Moyenne des 3 navires", opts: { bold: true, shading: SAND } },
+        { text: "Moyenne des navires de référence", opts: { bold: true, shading: SAND } },
         { text: "", opts: { shading: SAND } },
         { text: "", opts: { shading: SAND } },
         { text: fmtEur(calc.caJournalierRefMoy), opts: { bold: true, shading: SAND } },
@@ -526,7 +540,7 @@ export function docxPertesPeche(d, calc, options = {}) {
     p([
       txt("Coefficient pondérateur = ", { bold: true }),
       txt(`CA/j sinistré ÷ CA/j moyenne = ${fmtEur(calc.caJournalierSinistre)} ÷ ${fmtEur(calc.caJournalierRefMoy)} = `),
-      txt(calc.coeffPond.toFixed(4), { bold: true, color: CORAL }),
+      txt(nb4(calc.coeffPond), { bold: true, color: CORAL }),
     ]),
     spacer(),
 
@@ -538,7 +552,7 @@ export function docxPertesPeche(d, calc, options = {}) {
       ["Jours totaux historique", `${calc.joursHistTotal} j`],
       ["CA moyen journalier historique", fmtEur(calc.caJourHist) + "/j"],
       ["Jours d'arrêt", `${calc.joursArret} j`],
-      ["Coefficient pondérateur", calc.coeffPond.toFixed(4)],
+      ["Coefficient pondérateur", nb4(calc.coeffPond)],
       [
         { text: "CA brut perdu", opts: { bold: true } },
         { text: fmtEur(calc.caBrutPerdu), opts: { bold: true, color: CORAL } },
@@ -546,18 +560,29 @@ export function docxPertesPeche(d, calc, options = {}) {
     ], { aligns: [AlignmentType.LEFT, AlignmentType.RIGHT], widths: [60, 40] }),
     spacer(),
 
-    h1("3. Charges fixes à déduire"),
-    p("Charges non engagées pendant la période d'arrêt, rapportées à la durée d'exploitation et appliquées aux jours d'arrêt :", { italics: true, color: GRAY, size: 16 }),
+    h1("3. Charges économisées pendant l'arrêt"),
+    p("Part économisée de chaque charge, rapportée à la durée d'exploitation et appliquée aux jours d'arrêt :", { italics: true, color: GRAY, size: 16 }),
     table([
-      ["Poste", "Montant"],
-      ...d.charges.filter(c => c.label).map(c => [c.label, fmtEur(c.montant)]),
+      ["Charge", "Montant", "Économisée", "Part déduite", "Pièce"],
+      ...calc.chargesDetail.filter((c) => c.label || c.montant).map((c) => [
+        c.label || "-", fmtEur(c.montant),
+        { oui: "oui", non: "non", partie: `en partie, ${nb4(c.part * 100)} %` }[c.economie] || "à décider",
+        fmtEur(c.economisee), c.piece || "non indiquée",
+      ]),
       [
-        { text: "Total charges retenues", opts: { bold: true, shading: SAND } },
+        { text: "Total", opts: { bold: true, shading: SAND } },
         { text: fmtEur(calc.totalCharges), opts: { bold: true, shading: SAND } },
+        { text: "", opts: { shading: SAND } },
+        { text: fmtEur(calc.totalEconomise), opts: { bold: true, shading: SAND } },
+        { text: "", opts: { shading: SAND } },
       ],
-      [`Charge journalière (sur ${d.joursCharges} j)`, fmtEur(calc.chargeJour) + "/j"],
+    ], { aligns: [AlignmentType.LEFT, AlignmentType.RIGHT, AlignmentType.LEFT, AlignmentType.RIGHT, AlignmentType.LEFT], widths: [23, 20, 17, 20, 20] }),
+    spacer(120),
+    table([
+      ["Élément", "Valeur"],
+      [`Part économisée par jour (sur ${d.joursCharges} j)`, fmtEur(calc.chargeJour) + "/j"],
       [
-        { text: `Charges à déduire (× ${calc.joursArret} j d'arrêt)`, opts: { bold: true } },
+        { text: `Charges économisées à déduire (× ${calc.joursArret} j d'arrêt)`, opts: { bold: true } },
         { text: fmtEur(calc.chargesDeduire), opts: { bold: true, color: CORAL } },
       ],
     ], { aligns: [AlignmentType.LEFT, AlignmentType.RIGHT], widths: [60, 40] }),
@@ -567,11 +592,13 @@ export function docxPertesPeche(d, calc, options = {}) {
     table([
       ["", "Montant"],
       ["CA brut perdu", fmtEur(calc.caBrutPerdu)],
-      ["− Charges à déduire", "− " + fmtEur(calc.chargesDeduire)],
+      ["− Charges économisées", "− " + fmtEur(calc.chargesDeduire)],
     ], { aligns: [AlignmentType.LEFT, AlignmentType.RIGHT], widths: [60, 40] }),
     spacer(200),
 
-    resultBox("Perte de pêche retenue", fmtEur(calc.perteRetenue)),
+    resultBox("Perte de pêche retenue", calc.bloquants.length ? "non calculée" : fmtEur(calc.perteRetenue)),
+    spacer(120),
+    ...aVerifier(calc),
   ];
 
   return buildDoc({

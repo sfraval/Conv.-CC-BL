@@ -3,13 +3,9 @@
 // titres III et IV, et avenant (conditions de remboursement). Les étapes
 // portent les numéros du titre III. Banc d'essai : tests/banc-concarneau.mjs.
 
-export const VERSION_CONCARNEAU = "3.1.0";
+import { n } from "./nombres.js";
 
-const n = (v) => {
-  if (v === "" || v === null || v === undefined) return 0;
-  const x = parseFloat(String(v).replace(/\s/g, "").replace(",", "."));
-  return Number.isFinite(x) ? x : 0;
-};
+export const VERSION_CONCARNEAU = "3.2.0";
 
 // Paragraphe E. min = première puissance de la tranche ; une puissance
 // décimale (conversion de kW) reste dans la tranche où elle est entrée.
@@ -67,12 +63,18 @@ export const listeHeures = (v) =>
   String(v ?? "").split(/[;/+]/).map((x) => x.trim()).filter(Boolean).map(n).filter((x) => x > 0);
 
 export function calculConcarneau(d, kc) {
-  const alertes = [];
-  const w = n(d.W), n1 = n(d.N1), nrem = n(d.Nrem), dRef = n(d.dRefuge);
+  const alertes = [], bloquants = [];
+  // Titre IV f) : déroutement effectif limité aux milles parcourus pour rejoindre l'assisté
+  const N1saisi = n(d.N1), joindre = n(d.N1joindre);
+  const n1 = joindre > 0 ? Math.min(N1saisi, joindre) : N1saisi;
+  if (n1 < N1saisi) alertes.push("Déroutement ramené aux milles parcourus pour rejoindre l'assisté (titre IV, f).");
+  if (d.perdition) bloquants.push("Navire en perdition : le barème ne s'applique pas (chapitre II).");
+  if (!(kc > 0)) bloquants.push("Coefficient Kc non saisi.");
+  const w = n(d.W), nrem = n(d.Nrem), dRef = n(d.dRefuge);
   const meteoMul = d.a4 === "moyen" ? n(d.a4moyen) : n(d.a4);
-  if (d.a4 === "moyen" && (meteoMul < 1 || meteoMul > 1.75)) alertes.push("Coefficient météo moyen à saisir, entre 1 et 1,75.");
+  if (d.a4 === "moyen" && (meteoMul < 1 || meteoMul > 1.75)) bloquants.push("Coefficient météo moyen à saisir, entre 1 et 1,75.");
   if (w >= 900) alertes.push("Puissance de 900 CV ou plus : la convention de Concarneau ne s'applique pas.");
-  if (w <= 0) alertes.push("Puissance de l'assistant non saisie.");
+  if (w <= 0) bloquants.push("Puissance de l'assistant non saisie.");
 
   // 1° indemnité de base A
   const A1 = 0.91 * n1;
@@ -118,7 +120,12 @@ export function calculConcarneau(d, kc) {
   const apres_Kc = apres_E * kc; // 6°
   const apres_cables = apres_Kc * 1.20; // 7°
   // 8° avaries, 9° immobilisation c)
-  const indemnite = apres_cables + n(d.avaries) + n(d.immoLong);
+  const avantPlafond = apres_cables + n(d.avaries) + n(d.immoLong);
+  // Titre I : jamais plus que la valeur des choses sauvées
+  const valeurSauvee = n(d.valeurSauvee);
+  const plafonnee = valeurSauvee > 0 && avantPlafond > valeurSauvee;
+  if (plafonnee) alertes.push("Indemnité ramenée à la valeur des choses sauvées (titre I).");
+  const indemnite = plafonnee ? valeurSauvee : avantPlafond;
 
   // Remboursement par les assureurs du navire ASSISTÉ (avenant, 3° et 4°).
   // L'indemnité due à l'assistant, elle, ne change pas.
@@ -134,6 +141,7 @@ export function calculConcarneau(d, kc) {
   const part_assure = indemnite - part_assureur;
 
   return {
+    N1: n1, N1saisi, avantPlafond, valeurSauvee, plafonnee, bloquants,
     A1, A2, milles_A2, A3a, milles_A3a, A3b, milles_A3b, A3c, milles_A3c, A3d, milles_A3d,
     A23, A23meteo, meteoMul, A_total, j, joursEquiv, joursB, mareeCourte, B, C_coeff, C_val, apres_B,
     da, db, D_a, D_b, D_immo, D_d_entree, ruptures, D_d_rupture, D_attente, apres_D,
