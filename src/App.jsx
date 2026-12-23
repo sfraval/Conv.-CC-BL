@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { Anchor, LifeBuoy, Fish, AlertTriangle, Database, Download, Upload } from "lucide-react";
-import { CORAL, NAVY, SAND, INK, Field, NumInput, Section, Btn } from "./components/ui.jsx";
+import { CORAL, NAVY, SAND, INK, Field, NumInput, TextInput, Section, Btn } from "./components/ui.jsx";
 import { exportAll, importFromFile, loadAll } from "./lib/storage.js";
 
 import Boulogne from "./modules/Boulogne.jsx";
@@ -26,6 +26,7 @@ export default function App() {
   const [yearPreset, setYearPreset] = useState("2020");
   const [kb, setKb] = useState(PRESETS_K["2020"].kb);
   const [kc, setKc] = useState(PRESETS_K["2020"].kc);
+  const [noteK, setNoteK] = useState("");
   const [showSettings, setShowSettings] = useState(false);
   const [totalDossiers, setTotalDossiers] = useState(0);
 
@@ -39,6 +40,18 @@ export default function App() {
       setKb(PRESETS_K[y].kb);
       setKc(PRESETS_K[y].kc);
     }
+  };
+
+  // Année imprimée avec le calcul : un coefficient sans année ne se vérifie pas.
+  const sourceK = yearPreset === "custom" ? (noteK || "année non précisée") : `année ${yearPreset}`;
+
+  // Un dossier rouvert reprend le coefficient avec lequel il a été enregistré.
+  const onRappelK = (cle, valeur, source) => {
+    const y = ["2020", "2023"].find((a) => PRESETS_K[a][cle] === valeur);
+    if (y) { onPresetChange(y); return; }
+    setYearPreset("custom");
+    setNoteK(source && source !== "année non précisée" ? source : "");
+    if (cle === "kb") setKb(valeur); else setKc(valeur);
   };
 
   const onImport = async (e) => {
@@ -107,6 +120,12 @@ export default function App() {
               </Field>
             </div>
 
+            {yearPreset === "custom" && (
+              <Field label="Année ou circulaire de ces coefficients" hint="Imprimée avec le calcul.">
+                <TextInput value={noteK} onChange={setNoteK} placeholder="ex. année 2026, circulaire n°..." />
+              </Field>
+            )}
+
             <div className="text-xs uppercase font-bold mb-2 mt-4" style={{ color: NAVY }}>Sauvegarde</div>
             <div className="flex gap-2 flex-wrap">
               <Btn onClick={exportAll} icon={Download} variant="secondary" size="sm">
@@ -149,9 +168,14 @@ export default function App() {
           })}
         </div>
 
+        <div className="text-xs mb-3" style={{ color: "#6B7280" }}>
+          {module === "boulogne" && <>Coefficient Kb {String(kb).replace(".", ",")}, {sourceK}. À changer dans les paramètres, en haut à droite.</>}
+          {module === "concarneau" && <>Coefficient Kc {String(kc).replace(".", ",")}, {sourceK}. À changer dans les paramètres, en haut à droite.</>}
+        </div>
+
         {/* Module actif */}
-        {module === "boulogne" && <Boulogne kb={kb} />}
-        {module === "concarneau" && <Concarneau kc={kc} />}
+        {module === "boulogne" && <Boulogne kb={kb} sourceK={sourceK} onRappelK={onRappelK} />}
+        {module === "concarneau" && <Concarneau kc={kc} sourceK={sourceK} onRappelK={onRappelK} />}
         {module === "pertes" && <PertesPeche />}
         {module === "abordage" && <Abordage />}
 
