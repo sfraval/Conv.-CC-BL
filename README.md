@@ -1,8 +1,22 @@
-# LA HUNE — Boîte à outils expert pêche (V3)
+# LA HUNE - Boîte à outils expert pêche (V3)
 
 PWA d'aide à l'expertise maritime sur les sinistres pêche, regroupant quatre modules de calcul opérationnels avec génération de rapports Word style LA HUNE.
 
 > Cabinet d'expertise maritime indépendant · Landéda, Finistère
+
+## Version 3.1.0 (23/12/2026)
+
+Module Concarneau remis d'accord avec le texte de la convention (modèle de police de France Assureurs) :
+
+- immobilisation au port, alinéas a) et b), ajoutée avant les coefficients (titre III, 4°) ;
+- force 9 à 1,75, et coefficient moyen quand le temps varie ;
+- coefficient de retour C interpolé entre deux jours ;
+- plafond de 73,18 € appliqué à chaque attente ;
+- panne propulsive : jugée sur la puissance du navire assisté, elle réduit la part des assureurs, pas l'indemnité due à l'assistant ;
+- marée moyenne de 4 jours ou moins : B et C égaux à 1 sans case à cocher ;
+- année du coefficient Kb ou Kc imprimée, et un dossier rouvert reprend son propre coefficient.
+
+`npm run build` lance d'abord `tests/banc-concarneau.mjs` : un calcul faux arrête la mise en ligne.
 
 ## Nouveautés V3
 
@@ -19,7 +33,7 @@ PWA d'aide à l'expertise maritime sur les sinistres pêche, regroupant quatre m
 Calcul X (perte de pêche), Y (service rendu), Z (dommages assistant) avec la formule indemnité horaire `I = (W/100) × [(8,5W + 16475)/(W + 350)] × Kb × (1/6,55957)`.
 
 ### 2. Convention de Concarneau (W < 900 CV / 662 kW)
-Barème complet : indemnité de base A (déroutement, remorquage avec tranches 0-5/6-50/51-400/401-600/>600 milles, météo A4), coefficients B (marée), C (retour lieux de pêche), D (immobilisation, attente), E (puissance), Kc, × 1,20 usure des câbles. Gestion de la dégressivité pannes propulsives (90 %, 25 %, 0 %) et de la prise en charge 9/10 + plafond 850 × Kc pour navires assistés ≤ 300 kW.
+Barème complet : indemnité de base A (déroutement, remorquage avec tranches 0-5/6-50/51-400/401-600/>600 milles, météo A4), coefficients B (marée), C (retour lieux de pêche), D (immobilisation, attente), E (puissance), Kc, × 1,20 usure des câbles. Gestion de la dégressivité pannes propulsives du navire assisté (90 %, 25 %, 0 %) et de la prise en charge 9/10 + plafond 850 × Kc pour navires assistés ≤ 300 kW.
 
 ### 3. Pertes de pêche (méthode 4 étapes)
 - **Étape 1** : Coefficient pondérateur sur 3 navires de référence

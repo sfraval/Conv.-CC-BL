@@ -11,7 +11,7 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
-        name: 'LA HUNE — Conventions Boulogne & Concarneau',
+        name: 'LA HUNE - Conventions Boulogne & Concarneau',
         short_name: 'LA HUNE Conv.',
         description: 'Calcul des indemnités d\'assistance maritime à la pêche',
         theme_color: '#1C2E5C',
